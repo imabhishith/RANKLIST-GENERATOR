@@ -1,0 +1,2316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CRISPR Ranklist Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600&family=Inter:wght@300;400;500;600;700&family=Roboto:wght@300;400;500;700&family=Poppins:wght@300;400;500;600;700&family=Playfair+Display:wght@400;600;700;800&family=Oswald:wght@300;400;500;600;700&family=Lato:wght@300;400;700&family=Source+Serif+4:opsz,wght@8..60,300;8..60,400;8..60,600;8..60,700&family=Crimson+Pro:wght@300;400;600;700&family=EB+Garamond:wght@400;500;600;700&family=IBM+Plex+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #161a24;
+    --border: #2a2f3d;
+    --accent: #2e86c1;
+    --accent2: #f0a500;
+    --text: #eef0f6;
+    --muted: #7b82a0;
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* App Shell */
+  .app-shell {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    min-height: 100vh;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 28px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    overflow-y: auto;
+  }
+
+  .sidebar-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidebar-logo img { height: 36px; object-fit: contain; }
+
+  .sidebar-logo span {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .section-title i { font-size: 12px; }
+
+  label {
+    display: block;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    margin-top: 12px;
+  }
+
+  input[type="text"], input[type="url"] {
+    width: 100%;
+    background: #1e2230;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    padding: 10px 14px;
+    outline: none;
+    transition: border .2s;
+  }
+
+  input[type="text"]:focus, input[type="url"]:focus {
+    border-color: var(--accent);
+  }
+
+  /* Theme Picker */
+  .theme-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .theme-btn {
+    border: 2px solid transparent;
+    border-radius: 10px;
+    cursor: pointer;
+    padding: 2px;
+    transition: border .2s, transform .15s;
+    background: none;
+  }
+
+  .theme-btn:hover { transform: scale(1.05); }
+  .theme-btn.active { border-color: var(--accent); }
+
+  .theme-swatch {
+    border-radius: 8px;
+    height: 52px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .theme-swatch .sw-header { flex: 0 0 18px; }
+  .theme-swatch .sw-row { flex: 1; display: flex; }
+  .theme-swatch .sw-cell { flex: 1; }
+
+  .theme-name {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 4px;
+    text-align: center;
+    font-weight: 600;
+    letter-spacing: .04em;
+  }
+
+  /* Buttons */
+  .btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: .04em;
+    cursor: pointer;
+    border: none;
+    transition: all .2s;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .btn-primary:hover { filter: brightness(1.15); }
+  .btn-primary:disabled { opacity: .4; cursor: not-allowed; }
+
+  .btn-success {
+    background: linear-gradient(135deg, #16a34a, #22c55e);
+    color: #fff;
+  }
+
+  .btn-success:hover { filter: brightness(1.1); }
+  .btn-success:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* Main Content */
+  .main {
+    padding: 36px 40px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .status-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 20px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .status-bar.success { border-color: #22c55e; color: #86efac; }
+  .status-bar.error   { border-color: #ef4444; color: #fca5a5; }
+  .status-bar.loading { border-color: var(--accent); color: #93c5fd; }
+
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid transparent;
+    border-top-color: currentColor;
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+    flex-shrink: 0;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Preview Container */
+  #preview-wrapper {
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  #preview-wrapper > div { margin: 0; padding: 0; }
+
+  #ranklist-root {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .rl-body {
+    flex: 1;
+  }
+
+  /* ═══════════════════════════════════
+     RANKLIST THEMES
+  ════════════════════════════════════ */
+
+  /* Theme: Galaxy (default) */
+  .theme-galaxy #ranklist-root {
+    background: linear-gradient(145deg, #0b0d1a 0%, #1a1040 50%, #0d1a2e 100%);
+    color: #e8eaf6;
+    font-family: 'DM Sans', sans-serif;
+    padding: 0;
+  }
+  .theme-galaxy .rl-header {
+    background: linear-gradient(135deg, #1a1040 0%, #2d1b69 50%, #0d2044 100%);
+    padding: 40px 50px 36px;
+    display: flex; align-items: center; gap: 30px;
+    border-bottom: 2px solid rgba(139,92,246,.4);
+    position: relative;
+    overflow: hidden;
+  }
+  .theme-galaxy .rl-header::before {
+    content: '';
+    position: absolute;
+    width: 300px; height: 300px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(139,92,246,.3) 0%, transparent 70%);
+    right: -80px; top: -80px;
+  }
+  .theme-galaxy .rl-header::after {
+    content: '';
+    position: absolute;
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(59,130,246,.2) 0%, transparent 70%);
+    left: 200px; bottom: -60px;
+  }
+  .theme-galaxy .rl-logo { height: 68px; position: relative; z-index: 1; }
+  .theme-galaxy .rl-titles { position: relative; z-index: 1; }
+  .theme-galaxy .rl-exam-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px; font-weight: 800;
+    background: linear-gradient(90deg, #a78bfa, #60a5fa);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    letter-spacing: .02em;
+  }
+  .theme-galaxy .rl-batch-name { font-size: 15px; color: #a5b4fc; margin-top: 4px; }
+  .theme-galaxy .rl-body { padding: 36px 50px 44px; }
+  .theme-galaxy .rl-table-wrap { border-radius: 12px; overflow: hidden; border: 1px solid rgba(139,92,246,.2); }
+  .theme-galaxy table { width: 100%; border-collapse: collapse; }
+  .theme-galaxy thead tr { background: rgba(139,92,246,.25); }
+  .theme-galaxy thead th {
+    padding: 14px 16px;
+    font-family: 'Syne', sans-serif;
+    font-size: 11px; font-weight: 700;
+    letter-spacing: .1em; text-transform: uppercase;
+    color: #c4b5fd;
+    text-align: center;
+  }
+  .theme-galaxy thead th:nth-child(2) { text-align: left; }
+  .theme-galaxy tbody tr { border-top: 1px solid rgba(139,92,246,.12); transition: background .15s; }
+  .theme-galaxy tbody tr:hover { background: rgba(139,92,246,.1); }
+  .theme-galaxy tbody td { padding: 14px 16px; font-size: 14px; text-align: center; color: #e2e8f0; }
+  .theme-galaxy tbody td:nth-child(2) { text-align: left; font-weight: 600; }
+  .theme-galaxy .rank-badge {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 13px;
+    background: rgba(139,92,246,.2); color: #a78bfa;
+  }
+  .theme-galaxy .rank-1 { background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #1a1040; }
+  .theme-galaxy .rank-2 { background: linear-gradient(135deg, #94a3b8, #cbd5e1); color: #1a1040; }
+  .theme-galaxy .rank-3 { background: linear-gradient(135deg, #d97706, #f59e0b); color: #1a1040; }
+  .theme-galaxy .total-col { color: #a78bfa; font-weight: 800; font-size: 16px; }
+  .theme-galaxy .pct-col { color: #60a5fa; font-weight: 700; }
+  .theme-galaxy .rl-footer {
+    padding: 18px 50px;
+    border-top: 1px solid rgba(139,92,246,.2);
+    font-size: 11px; color: rgba(165,180,252,.5);
+    display: flex; justify-content: space-between;
+  }
+
+  /* Theme: Aurora */
+  .theme-aurora #ranklist-root {
+    background: linear-gradient(160deg, #020f12 0%, #051a1f 50%, #020f12 100%);
+    color: #d0f0ea; font-family: 'DM Sans', sans-serif;
+  }
+  .theme-aurora .rl-header {
+    background: linear-gradient(135deg, #021a1f 0%, #05343d 40%, #063d2e 100%);
+    padding: 40px 50px 36px; display: flex; align-items: center; gap: 30px;
+    border-bottom: 2px solid rgba(52,211,153,.25); position: relative; overflow: hidden;
+  }
+  .theme-aurora .rl-header::before {
+    content: '';
+    position: absolute; width: 500px; height: 500px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(52,211,153,.12) 0%, transparent 65%);
+    right: -120px; top: -180px; pointer-events: none;
+  }
+  .theme-aurora .rl-header::after {
+    content: '';
+    position: absolute; width: 300px; height: 300px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(56,189,248,.1) 0%, transparent 65%);
+    left: 60%; bottom: -120px; pointer-events: none;
+  }
+  .theme-aurora .rl-logo { height: 68px; position: relative; z-index: 1; }
+  .theme-aurora .rl-titles { position: relative; z-index: 1; }
+  .theme-aurora .rl-exam-name {
+    font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800;
+    background: linear-gradient(90deg, #34d399, #6ee7c8, #38bdf8);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: .03em;
+  }
+  .theme-aurora .rl-batch-name { font-size: 15px; color: rgba(52,211,153,.65); margin-top: 4px; }
+  .theme-aurora .rl-body { padding: 36px 50px 44px; background: linear-gradient(160deg, #020f12 0%, #051a1f 60%, #020f12 100%); }
+  .theme-aurora .rl-table-wrap { border-radius: 12px; overflow: hidden; border: 1px solid rgba(52,211,153,.14); }
+  .theme-aurora table { width: 100%; border-collapse: collapse; }
+  .theme-aurora thead tr { background: rgba(52,211,153,.09); }
+  .theme-aurora thead th {
+    padding: 14px 16px; font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700;
+    letter-spacing: .11em; text-transform: uppercase; color: rgba(52,211,153,.6); text-align: center;
+  }
+  .theme-aurora thead th:nth-child(2) { text-align: left; }
+  .theme-aurora tbody tr { border-top: 1px solid rgba(52,211,153,.06); transition: background .15s; }
+  .theme-aurora tbody tr:nth-child(even) { background: rgba(52,211,153,.025); }
+  .theme-aurora tbody tr:hover { background: rgba(52,211,153,.07); }
+  .theme-aurora tbody td { padding: 14px 16px; font-size: 14px; text-align: center; color: #6ea89e; }
+  .theme-aurora tbody td:nth-child(2) { text-align: left; font-weight: 600; color: #d0f0ea; }
+  .theme-aurora .rank-badge {
+    width: 32px; height: 32px; border-radius: 8px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 13px;
+    background: rgba(52,211,153,.12); color: #34d399; border: 1px solid rgba(52,211,153,.25);
+  }
+  .theme-aurora .rank-1 { background: linear-gradient(135deg, #34d399, #10b981); color: #020f12; border: none; }
+  .theme-aurora .rank-2 { background: linear-gradient(135deg, #38bdf8, #0ea5e9); color: #020f12; border: none; }
+  .theme-aurora .rank-3 { background: linear-gradient(135deg, #a78bfa, #7c3aed); color: #fff; border: none; }
+  .theme-aurora .total-col { color: #34d399; font-weight: 800; font-size: 16px; }
+  .theme-aurora .pct-col { color: rgba(52,211,153,.6); font-weight: 700; }
+  .theme-aurora .rl-footer {
+    padding: 18px 50px; border-top: 1px solid rgba(52,211,153,.1);
+    font-size: 11px; color: rgba(52,211,153,.28); display: flex; justify-content: space-between;
+  }
+
+  /* Theme: Arctic */
+  .theme-arctic #ranklist-root {
+    background: linear-gradient(160deg, #e0f2fe 0%, #f0f9ff 50%, #e8f4fd 100%);
+    color: #0f172a;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .theme-arctic .rl-header {
+    background: linear-gradient(135deg, #0369a1, #0ea5e9, #38bdf8);
+    padding: 40px 50px 36px;
+    display: flex; align-items: center; gap: 30px;
+  }
+  .theme-arctic .rl-logo { height: 68px; position: relative; z-index: 1; filter: brightness(0) invert(1); }
+  .theme-arctic .rl-exam-name {
+    font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800; color: #fff; letter-spacing: .02em;
+  }
+  .theme-arctic .rl-batch-name { font-size: 14px; color: #e0f2fe; margin-top: 4px; }
+  .theme-arctic .rl-body { padding: 36px 50px 44px; background: linear-gradient(160deg, #e0f2fe 0%, #f0f9ff 60%, #e8f4fd 100%); }
+  .theme-arctic .rl-table-wrap { border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px #bae6fd; }
+  .theme-arctic table { width: 100%; border-collapse: collapse; }
+  .theme-arctic thead tr { background: linear-gradient(90deg, #0369a1, #0ea5e9); }
+  .theme-arctic thead th {
+    padding: 14px 16px; font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700;
+    letter-spacing: .1em; text-transform: uppercase; color: #e0f2fe; text-align: center;
+  }
+  .theme-arctic thead th:nth-child(2) { text-align: left; }
+  .theme-arctic tbody tr { background: #fff; border-top: 1px solid #e0f2fe; }
+  .theme-arctic tbody tr:nth-child(even) { background: #f0f9ff; }
+  .theme-arctic tbody tr:hover { background: #e0f2fe; }
+  .theme-arctic tbody td { padding: 13px 16px; font-size: 14px; text-align: center; color: #334155; }
+  .theme-arctic tbody td:nth-child(2) { text-align: left; font-weight: 600; color: #0f172a; }
+  .theme-arctic .rank-badge {
+    width: 30px; height: 30px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 13px;
+    background: #e0f2fe; color: #0369a1;
+  }
+  .theme-arctic .rank-1 { background: #fbbf24; color: #fff; }
+  .theme-arctic .rank-2 { background: #64748b; color: #fff; }
+  .theme-arctic .rank-3 { background: #c2410c; color: #fff; }
+  .theme-arctic .total-col { color: #0369a1; font-weight: 800; font-size: 16px; }
+  .theme-arctic .pct-col { color: #0ea5e9; font-weight: 700; }
+  .theme-arctic .rl-footer {
+    padding: 16px 50px; border-top: 1px solid #bae6fd;
+    font-size: 11px; color: #94a3b8; display: flex; justify-content: space-between;
+    background: #fff;
+  }
+
+  /* Theme: Titanium */
+  .theme-titanium #ranklist-root {
+    background: linear-gradient(160deg, #f4f5f7 0%, #fafbfc 50%, #eef0f3 100%);
+    color: #111827; font-family: 'DM Sans', sans-serif;
+  }
+  .theme-titanium .rl-header {
+    background: linear-gradient(135deg, #1a1f2e 0%, #252d40 50%, #1a1f2e 100%);
+    padding: 40px 50px 36px; display: flex; align-items: center; gap: 30px;
+    position: relative; overflow: hidden;
+  }
+  .theme-titanium .rl-header::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent 55%, rgba(255,255,255,.04));
+  }
+  .theme-titanium .rl-header::after {
+    content: '';
+    position: absolute; bottom: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, transparent, #6366f1, #8b5cf6, #6366f1, transparent);
+  }
+  .theme-titanium .rl-logo { height: 68px; position: relative; z-index: 1; }
+  .theme-titanium .rl-titles { position: relative; z-index: 1; }
+  .theme-titanium .rl-exam-name {
+    font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800;
+    color: #f9fafb; letter-spacing: .03em;
+  }
+  .theme-titanium .rl-batch-name { font-size: 15px; color: rgba(255,255,255,.45); margin-top: 4px; }
+  .theme-titanium .rl-body { padding: 36px 50px 44px; background: linear-gradient(160deg, #f4f5f7 0%, #fafbfc 60%, #eef0f3 100%); }
+  .theme-titanium .rl-table-wrap {
+    border-radius: 12px; overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 8px 32px rgba(0,0,0,.06);
+    border: 1px solid rgba(0,0,0,.08);
+  }
+  .theme-titanium table { width: 100%; border-collapse: collapse; }
+  .theme-titanium thead tr { background: #1a1f2e; }
+  .theme-titanium thead th {
+    padding: 14px 16px; font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700;
+    letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.5); text-align: center;
+  }
+  .theme-titanium thead th:nth-child(2) { text-align: left; }
+  .theme-titanium tbody tr { background: #ffffff; border-top: 1px solid #e5e8ee; transition: background .15s; }
+  .theme-titanium tbody tr:nth-child(even) { background: #f7f8fa; }
+  .theme-titanium tbody tr:hover { background: #eef0f8; }
+  .theme-titanium tbody td { padding: 14px 16px; font-size: 14px; text-align: center; color: #6b7280; }
+  .theme-titanium tbody td:nth-child(2) { text-align: left; font-weight: 600; color: #111827; }
+  .theme-titanium .rank-badge {
+    width: 32px; height: 32px; border-radius: 8px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 13px;
+    background: #e5e7eb; color: #374151;
+  }
+  .theme-titanium .rank-1 { background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #fff; }
+  .theme-titanium .rank-2 { background: linear-gradient(135deg, #6366f1, #818cf8); color: #fff; }
+  .theme-titanium .rank-3 { background: linear-gradient(135deg, #8b5cf6, #a78bfa); color: #fff; }
+  .theme-titanium .total-col { color: #1a1f2e; font-weight: 800; font-size: 16px; }
+  .theme-titanium .pct-col { color: #6366f1; font-weight: 700; }
+  .theme-titanium .rl-footer {
+    padding: 18px 50px; border-top: 1px solid #e5e8ee;
+    font-size: 11px; color: #9ca3af; display: flex; justify-content: space-between;
+    background: #f7f8fa;
+  }
+
+  /* Theme: Crimson Dusk */
+  .theme-ember #ranklist-root {
+    background: linear-gradient(160deg, #0e0406 0%, #160508 50%, #0e0406 100%);
+    color: #f5e6d8; font-family: 'DM Sans', sans-serif;
+  }
+  .theme-ember .rl-header {
+    background: linear-gradient(135deg, #1a0208 0%, #3d0612 40%, #5c0a1c 70%, #3d0612 100%);
+    padding: 40px 50px 36px; display: flex; align-items: center; gap: 30px;
+    position: relative; overflow: hidden;
+  }
+  .theme-ember .rl-header::before {
+    content: '';
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 60% 80% at 90% 50%, rgba(212,160,23,.13) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 60% at 10% 30%, rgba(180,20,40,.25) 0%, transparent 55%);
+    pointer-events: none;
+  }
+  .theme-ember .rl-header::after {
+    content: '';
+    position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent 5%, #d4a017 30%, #f5e05a 50%, #d4a017 70%, transparent 95%);
+  }
+  .theme-ember .rl-logo { height: 68px; position: relative; z-index: 1; }
+  .theme-ember .rl-titles { position: relative; z-index: 1; }
+  .theme-ember .rl-exam-name {
+    font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800;
+    background: linear-gradient(90deg, #f5e05a 0%, #d4a017 40%, #f0c855 70%, #c8901a 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    letter-spacing: .04em;
+  }
+  .theme-ember .rl-batch-name { font-size: 15px; color: rgba(212,160,23,.6); margin-top: 5px; letter-spacing: .02em; }
+  .theme-ember .rl-body {
+    padding: 36px 50px 44px;
+    background: linear-gradient(160deg, #0e0406 0%, #160508 60%, #0e0406 100%);
+  }
+  .theme-ember .rl-table-wrap {
+    border-radius: 12px; overflow: hidden;
+    border: 1px solid rgba(212,160,23,.18);
+    box-shadow: 0 0 0 1px rgba(92,10,28,.6), 0 8px 40px rgba(0,0,0,.5);
+  }
+  .theme-ember table { width: 100%; border-collapse: collapse; }
+  .theme-ember thead tr {
+    background: linear-gradient(90deg, rgba(92,10,28,.8) 0%, rgba(61,6,18,.9) 100%);
+    border-bottom: 1px solid rgba(212,160,23,.25);
+  }
+  .theme-ember thead th {
+    padding: 15px 16px; font-family: 'Syne', sans-serif; font-size: 10.5px; font-weight: 700;
+    letter-spacing: .13em; text-transform: uppercase; color: rgba(212,160,23,.65); text-align: center;
+  }
+  .theme-ember thead th:nth-child(2) { text-align: left; }
+  .theme-ember tbody tr { border-top: 1px solid rgba(212,160,23,.06); transition: background .15s; }
+  .theme-ember tbody tr:nth-child(even) { background: rgba(212,160,23,.03); }
+  .theme-ember tbody tr:hover { background: rgba(212,160,23,.07); }
+  .theme-ember tbody td { padding: 14px 16px; font-size: 14px; text-align: center; color: rgba(245,230,216,.45); }
+  .theme-ember tbody td:nth-child(2) { text-align: left; font-weight: 600; color: #f5e6d8; }
+  .theme-ember .rank-badge {
+    width: 32px; height: 32px; border-radius: 6px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 13px;
+    background: rgba(92,10,28,.6); color: rgba(212,160,23,.7);
+    border: 1px solid rgba(212,160,23,.2);
+  }
+  .theme-ember .rank-1 {
+    background: linear-gradient(135deg, #d4a017 0%, #f5e05a 50%, #c8901a 100%);
+    color: #0e0406; border: none;
+    box-shadow: 0 0 14px rgba(212,160,23,.4), 0 2px 4px rgba(0,0,0,.4);
+  }
+  .theme-ember .rank-2 {
+    background: linear-gradient(135deg, #c0c8d4, #e8eaf0, #a8b0bc);
+    color: #0e0406; border: none;
+    box-shadow: 0 0 10px rgba(200,210,220,.2);
+  }
+  .theme-ember .rank-3 {
+    background: linear-gradient(135deg, #9c7030, #c49040, #a07828);
+    color: #fff; border: none;
+  }
+  .theme-ember .total-col { color: #d4a017; font-weight: 800; font-size: 16px; }
+  .theme-ember .pct-col { color: rgba(212,160,23,.55); font-weight: 700; }
+  .theme-ember .rl-footer {
+    padding: 18px 50px;
+    border-top: 1px solid rgba(212,160,23,.12);
+    font-size: 11px; color: rgba(212,160,23,.25); display: flex; justify-content: space-between;
+  }
+
+
+    /* Theme: Prism */
+  .theme-slate #ranklist-root {
+    background: linear-gradient(160deg, #050112 0%, #090120 50%, #050112 100%);
+    color: #f0ecff; font-family: 'DM Sans', sans-serif;
+  }
+  .theme-slate .rl-header {
+    background: linear-gradient(135deg, #08011a 0%, #12013a 40%, #1a0250 70%, #08011a 100%);
+    padding: 40px 50px 36px; display: flex; align-items: center; gap: 30px;
+    position: relative; overflow: hidden;
+  }
+  .theme-slate .rl-header::before {
+    content: '';
+    position: absolute; inset: 0;
+    background:
+      conic-gradient(from 220deg at 80% 50%, rgba(139,92,246,.22) 0deg, rgba(59,130,246,.18) 60deg, rgba(16,185,129,.12) 100deg, transparent 140deg),
+      radial-gradient(ellipse 40% 80% at 15% 50%, rgba(139,92,246,.14) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .theme-slate .rl-header::after {
+    content: '';
+    position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent 3%, #8b5cf6 20%, #3b82f6 40%, #10b981 60%, #f59e0b 78%, transparent 97%);
+    filter: blur(.3px);
+  }
+  .theme-slate .rl-logo { height: 68px; position: relative; z-index: 1; }
+  .theme-slate .rl-titles { position: relative; z-index: 1; }
+  .theme-slate .rl-exam-name {
+    font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; letter-spacing: .04em;
+    background: linear-gradient(90deg, #c4b5fd 0%, #818cf8 25%, #38bdf8 50%, #34d399 75%, #c4b5fd 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 14px rgba(139,92,246,.3));
+  }
+  .theme-slate .rl-batch-name { font-size: 15px; color: rgba(196,181,253,.45); margin-top: 5px; letter-spacing: .03em; }
+  .theme-slate .rl-body { padding: 36px 50px 44px; background: linear-gradient(160deg, #050112 0%, #090120 60%, #050112 100%); }
+  .theme-slate .rl-table-wrap {
+    border-radius: 12px; overflow: hidden;
+    border: 1px solid rgba(139,92,246,.16);
+    box-shadow: 0 0 0 1px rgba(0,0,0,.8), 0 0 60px rgba(100,50,200,.06), 0 20px 60px rgba(0,0,0,.7);
+  }
+  .theme-slate table { width: 100%; border-collapse: collapse; }
+  .theme-slate thead tr {
+    background: rgba(139,92,246,.08);
+    border-bottom: 1px solid rgba(139,92,246,.18);
+  }
+  .theme-slate thead th {
+    padding: 15px 16px; font-family: 'Syne', sans-serif; font-size: 10.5px; font-weight: 700;
+    letter-spacing: .14em; text-transform: uppercase; color: rgba(196,181,253,.5); text-align: center;
+  }
+  .theme-slate thead th:nth-child(2) { text-align: left; }
+  .theme-slate tbody tr { border-top: 1px solid rgba(139,92,246,.05); transition: background .12s; }
+  .theme-slate tbody tr:nth-child(even) { background: rgba(139,92,246,.025); }
+  .theme-slate tbody tr:hover { background: rgba(139,92,246,.08); }
+  .theme-slate tbody td { padding: 14px 16px; font-size: 14px; text-align: center; color: rgba(220,210,255,.4); }
+  .theme-slate tbody td:nth-child(2) { text-align: left; font-weight: 600; color: #f0ecff; }
+  .theme-slate .rank-badge {
+    width: 32px; height: 32px; border-radius: 6px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 13px;
+    background: rgba(139,92,246,.1); color: rgba(196,181,253,.7);
+    border: 1px solid rgba(139,92,246,.22);
+  }
+  .theme-slate .rank-1 {
+    background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+    color: #fff; border: none;
+    box-shadow: 0 0 20px rgba(139,92,246,.55), 0 0 6px rgba(139,92,246,.3);
+  }
+  .theme-slate .rank-2 {
+    background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+    color: #fff; border: none;
+    box-shadow: 0 0 14px rgba(59,130,246,.4);
+  }
+  .theme-slate .rank-3 {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #fff; border: none;
+    box-shadow: 0 0 10px rgba(16,185,129,.35);
+  }
+  .theme-slate .total-col { color: #a78bfa; font-weight: 800; font-size: 16px; filter: drop-shadow(0 0 6px rgba(139,92,246,.4)); }
+  .theme-slate .pct-col { color: rgba(196,181,253,.48); font-weight: 700; }
+  .theme-slate .rl-footer {
+    padding: 18px 50px;
+    border-top: 1px solid rgba(139,92,246,.1);
+    font-size: 11px; color: rgba(196,181,253,.22); display: flex; justify-content: space-between;
+  }
+
+  /* Theme: Neon */
+  .theme-carbon #ranklist-root {
+    background: linear-gradient(160deg, #010108 0%, #02020f 50%, #010108 100%);
+    color: #e0f8ff; font-family: 'DM Sans', sans-serif;
+  }
+  .theme-carbon .rl-header {
+    background: linear-gradient(135deg, #010108 0%, #050520 60%, #010108 100%);
+    padding: 40px 50px 36px; display: flex; align-items: center; gap: 30px;
+    position: relative; overflow: hidden;
+    border-bottom: 1px solid rgba(0,255,220,.15);
+  }
+  .theme-carbon .rl-header::before {
+    content: '';
+    position: absolute; width: 420px; height: 420px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,255,200,.18) 0%, rgba(0,180,255,.08) 40%, transparent 70%);
+    right: -80px; top: -140px; pointer-events: none;
+  }
+  .theme-carbon .rl-header::after {
+    content: '';
+    position: absolute; bottom: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent 5%, rgba(0,255,200,.6) 35%, rgba(0,220,255,.9) 50%, rgba(0,255,200,.6) 65%, transparent 95%);
+    filter: blur(.5px);
+  }
+  .theme-carbon .rl-logo { height: 68px; position: relative; z-index: 1; filter: drop-shadow(0 0 10px rgba(0,255,200,.4)); }
+  .theme-carbon .rl-titles { position: relative; z-index: 1; }
+  .theme-carbon .rl-exam-name {
+    font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; letter-spacing: .04em;
+    background: linear-gradient(90deg, #00ffc8 0%, #00e5ff 40%, #00ffc8 70%, #00e0b0 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 12px rgba(0,255,200,.35));
+  }
+  .theme-carbon .rl-batch-name { font-size: 15px; color: rgba(0,255,200,.45); margin-top: 5px; letter-spacing: .03em; }
+  .theme-carbon .rl-body { padding: 36px 50px 44px; background: linear-gradient(160deg, #010108 0%, #02020f 60%, #010108 100%); }
+  .theme-carbon .rl-table-wrap {
+    border-radius: 12px; overflow: hidden;
+    border: 1px solid rgba(0,255,200,.12);
+    box-shadow: 0 0 0 1px rgba(0,0,0,.8), 0 0 60px rgba(0,255,200,.06), 0 20px 60px rgba(0,0,0,.7);
+  }
+  .theme-carbon table { width: 100%; border-collapse: collapse; }
+  .theme-carbon thead tr {
+    background: rgba(0,255,200,.06);
+    border-bottom: 1px solid rgba(0,255,200,.15);
+  }
+  .theme-carbon thead th {
+    padding: 15px 16px; font-family: 'Syne', sans-serif; font-size: 10.5px; font-weight: 700;
+    letter-spacing: .14em; text-transform: uppercase; color: rgba(0,255,200,.5); text-align: center;
+  }
+  .theme-carbon thead th:nth-child(2) { text-align: left; }
+  .theme-carbon tbody tr { border-top: 1px solid rgba(0,255,200,.05); transition: background .12s; }
+  .theme-carbon tbody tr:nth-child(even) { background: rgba(0,255,200,.022); }
+  .theme-carbon tbody tr:hover { background: rgba(0,255,200,.07); }
+  .theme-carbon tbody td { padding: 14px 16px; font-size: 14px; text-align: center; color: rgba(160,230,240,.45); }
+  .theme-carbon tbody td:nth-child(2) { text-align: left; font-weight: 600; color: #d0f8ff; }
+  .theme-carbon .rank-badge {
+    width: 32px; height: 32px; border-radius: 6px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 13px;
+    background: rgba(0,255,200,.08); color: rgba(0,255,200,.7);
+    border: 1px solid rgba(0,255,200,.2);
+  }
+  .theme-carbon .rank-1 {
+    background: linear-gradient(135deg, #00ffc8, #00e5b0);
+    color: #010108; border: none;
+    box-shadow: 0 0 20px rgba(0,255,200,.55), 0 0 6px rgba(0,255,200,.3);
+  }
+  .theme-carbon .rank-2 {
+    background: linear-gradient(135deg, #00b4ff, #0090e0);
+    color: #010108; border: none;
+    box-shadow: 0 0 14px rgba(0,180,255,.4);
+  }
+  .theme-carbon .rank-3 {
+    background: linear-gradient(135deg, #7c3aed, #a855f7);
+    color: #fff; border: none;
+    box-shadow: 0 0 10px rgba(124,58,237,.4);
+  }
+  .theme-carbon .total-col { color: #00ffc8; font-weight: 800; font-size: 16px; filter: drop-shadow(0 0 6px rgba(0,255,200,.35)); }
+  .theme-carbon .pct-col { color: rgba(0,255,200,.45); font-weight: 700; }
+  .theme-carbon .rl-footer {
+    padding: 18px 50px;
+    border-top: 1px solid rgba(0,255,200,.08);
+    font-size: 11px; color: rgba(0,255,200,.22); display: flex; justify-content: space-between;
+  }
+
+  /* Theme: Royal */
+  .theme-royal #ranklist-root {
+    background: linear-gradient(160deg, #0a0714 0%, #120e22 50%, #0a0714 100%);
+    color: #e8e0ff; font-family: 'DM Sans', sans-serif;
+  }
+  .theme-royal .rl-header {
+    background: linear-gradient(135deg, #1a0e38 0%, #2d1870 50%, #1a0e38 100%);
+    padding: 40px 50px 36px; display: flex; align-items: center; gap: 30px;
+    border-bottom: 2px solid rgba(212,175,55,.35); position: relative; overflow: hidden;
+  }
+  .theme-royal .rl-header::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent 60%, rgba(212,175,55,.06));
+  }
+  .theme-royal .rl-header::after {
+    content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, transparent, #d4af37, #f5e05a, #d4af37, transparent);
+  }
+  .theme-royal .rl-logo { height: 68px; position: relative; z-index: 1; }
+  .theme-royal .rl-titles { position: relative; z-index: 1; }
+  .theme-royal .rl-exam-name {
+    font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800;
+    background: linear-gradient(90deg, #f5e05a, #d4af37, #f0c040);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: .03em;
+  }
+  .theme-royal .rl-batch-name { font-size: 15px; color: rgba(212,175,55,.7); margin-top: 4px; }
+  .theme-royal .rl-body { padding: 36px 50px 44px; background: linear-gradient(160deg, #0a0714 0%, #120e22 60%, #0a0714 100%); }
+  .theme-royal .rl-table-wrap { border-radius: 12px; overflow: hidden; border: 1px solid rgba(212,175,55,.18); }
+  .theme-royal table { width: 100%; border-collapse: collapse; }
+  .theme-royal thead tr { background: rgba(212,175,55,.1); }
+  .theme-royal thead th {
+    padding: 14px 16px; font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700;
+    letter-spacing: .1em; text-transform: uppercase; color: #d4af37; text-align: center;
+  }
+  .theme-royal thead th:nth-child(2) { text-align: left; }
+  .theme-royal tbody tr { border-top: 1px solid rgba(212,175,55,.07); transition: background .15s; }
+  .theme-royal tbody tr:nth-child(even) { background: rgba(212,175,55,.03); }
+  .theme-royal tbody tr:hover { background: rgba(212,175,55,.08); }
+  .theme-royal tbody td { padding: 14px 16px; font-size: 14px; text-align: center; color: #b8acd8; }
+  .theme-royal tbody td:nth-child(2) { text-align: left; font-weight: 600; color: #e8e0ff; }
+  .theme-royal .rank-badge {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 13px;
+    background: rgba(212,175,55,.12); color: #d4af37; border: 1px solid rgba(212,175,55,.25);
+  }
+  .theme-royal .rank-1 { background: linear-gradient(135deg, #f5e05a, #d4af37); color: #0a0714; border: none; }
+  .theme-royal .rank-2 { background: linear-gradient(135deg, #c0c8d8, #e8eaf0); color: #0a0714; border: none; }
+  .theme-royal .rank-3 { background: linear-gradient(135deg, #9c7c38, #c4973e); color: #fff; border: none; }
+  .theme-royal .total-col { color: #f5e05a; font-weight: 800; font-size: 16px; }
+  .theme-royal .pct-col { color: rgba(212,175,55,.7); font-weight: 700; }
+  .theme-royal .rl-footer {
+    padding: 18px 50px; border-top: 1px solid rgba(212,175,55,.12);
+    font-size: 11px; color: rgba(212,175,55,.3); display: flex; justify-content: space-between;
+  }
+
+  /* Theme: Ocean */
+  .theme-ocean #ranklist-root {
+    background: linear-gradient(160deg, #020d1a 0%, #041525 50%, #020c18 100%);
+    color: #cce8ff;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .theme-ocean .rl-header {
+    background: linear-gradient(135deg, #022d55 0%, #0c4a8a 50%, #1565c0 100%);
+    padding: 40px 50px 36px;
+    display: flex; align-items: center; gap: 30px;
+    border-bottom: 2px solid rgba(56,189,248,.3);
+    position: relative; overflow: hidden;
+  }
+  .theme-ocean .rl-header::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(90deg, transparent, transparent 60px, rgba(56,189,248,.03) 60px, rgba(56,189,248,.03) 61px);
+  }
+  .theme-ocean .rl-header::after {
+    content: '';
+    position: absolute; bottom: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, transparent, #38bdf8, #0ea5e9, transparent);
+  }
+  .theme-ocean .rl-logo { height: 68px; position: relative; z-index: 1; }
+  .theme-ocean .rl-titles { position: relative; z-index: 1; }
+  .theme-ocean .rl-exam-name {
+    font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800;
+    background: linear-gradient(90deg, #7dd3fc, #38bdf8);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    letter-spacing: .02em;
+  }
+  .theme-ocean .rl-batch-name { font-size: 15px; color: #7dd3fc; margin-top: 4px; }
+  .theme-ocean .rl-body { padding: 36px 50px 44px; background: linear-gradient(160deg, #020d1a 0%, #041525 60%, #020c18 100%); }
+  .theme-ocean .rl-table-wrap { border-radius: 12px; overflow: hidden; border: 1px solid rgba(56,189,248,.15); }
+  .theme-ocean table { width: 100%; border-collapse: collapse; }
+  .theme-ocean thead tr { background: rgba(12,74,138,.6); }
+  .theme-ocean thead th {
+    padding: 14px 16px; font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700;
+    letter-spacing: .1em; text-transform: uppercase; color: #7dd3fc; text-align: center;
+  }
+  .theme-ocean thead th:nth-child(2) { text-align: left; }
+  .theme-ocean tbody tr { border-top: 1px solid rgba(56,189,248,.07); transition: background .15s; }
+  .theme-ocean tbody tr:hover { background: rgba(56,189,248,.07); }
+  .theme-ocean tbody td { padding: 14px 16px; font-size: 14px; text-align: center; color: #93c5fd; }
+  .theme-ocean tbody td:nth-child(2) { text-align: left; font-weight: 600; color: #cce8ff; }
+  .theme-ocean .rank-badge {
+    width: 32px; height: 32px; border-radius: 8px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 13px;
+    background: rgba(56,189,248,.15); color: #38bdf8;
+  }
+  .theme-ocean .rank-1 { background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #020d1a; }
+  .theme-ocean .rank-2 { background: linear-gradient(135deg, #64748b, #94a3b8); color: #fff; }
+  .theme-ocean .rank-3 { background: linear-gradient(135deg, #0ea5e9, #38bdf8); color: #020d1a; }
+  .theme-ocean .total-col { color: #38bdf8; font-weight: 800; font-size: 16px; }
+  .theme-ocean .pct-col { color: #7dd3fc; font-weight: 700; }
+  .theme-ocean .rl-footer {
+    padding: 18px 50px; border-top: 1px solid rgba(56,189,248,.12);
+    font-size: 11px; color: rgba(125,211,252,.35); display: flex; justify-content: space-between;
+  }
+
+  /* Theme: Midnight */
+  .theme-midnight #ranklist-root {
+    background: linear-gradient(160deg, #09090f 0%, #0f0f1a 50%, #09090f 100%);
+    color: #e2e8f0;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .theme-midnight .rl-header {
+    background: linear-gradient(135deg, #0d0d1f 0%, #1a1a3e 60%, #0d0d1f 100%);
+    padding: 40px 50px 36px;
+    display: flex; align-items: center; gap: 30px;
+    border-bottom: 1px solid rgba(99,102,241,.3);
+    position: relative; overflow: hidden;
+  }
+  .theme-midnight .rl-header::before {
+    content: '';
+    position: absolute; width: 400px; height: 400px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(99,102,241,.2) 0%, transparent 65%);
+    right: -100px; top: -150px;
+  }
+  .theme-midnight .rl-header::after {
+    content: '';
+    position: absolute; width: 200px; height: 200px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(167,139,250,.15) 0%, transparent 70%);
+    left: 50px; bottom: -80px;
+  }
+  .theme-midnight .rl-logo { height: 68px; position: relative; z-index: 1; }
+  .theme-midnight .rl-titles { position: relative; z-index: 1; }
+  .theme-midnight .rl-exam-name {
+    font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800;
+    background: linear-gradient(90deg, #c7d2fe, #818cf8);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    letter-spacing: .02em;
+  }
+  .theme-midnight .rl-batch-name { font-size: 15px; color: #a5b4fc; margin-top: 4px; }
+  .theme-midnight .rl-body { padding: 36px 50px 44px; background: linear-gradient(160deg, #09090f 0%, #0f0f1a 60%, #09090f 100%); }
+  .theme-midnight .rl-table-wrap { border-radius: 12px; overflow: hidden; border: 1px solid rgba(99,102,241,.18); }
+  .theme-midnight table { width: 100%; border-collapse: collapse; }
+  .theme-midnight thead tr { background: rgba(26,26,62,.8); }
+  .theme-midnight thead th {
+    padding: 14px 16px; font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700;
+    letter-spacing: .1em; text-transform: uppercase; color: #a5b4fc; text-align: center;
+  }
+  .theme-midnight thead th:nth-child(2) { text-align: left; }
+  .theme-midnight tbody tr { border-top: 1px solid rgba(99,102,241,.08); transition: background .15s; }
+  .theme-midnight tbody tr:nth-child(even) { background: rgba(99,102,241,.04); }
+  .theme-midnight tbody tr:hover { background: rgba(99,102,241,.1); }
+  .theme-midnight tbody td { padding: 14px 16px; font-size: 14px; text-align: center; color: #cbd5e1; }
+  .theme-midnight tbody td:nth-child(2) { text-align: left; font-weight: 600; color: #e2e8f0; }
+  .theme-midnight .rank-badge {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 13px;
+    background: rgba(99,102,241,.2); color: #818cf8;
+  }
+  .theme-midnight .rank-1 { background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #09090f; }
+  .theme-midnight .rank-2 { background: linear-gradient(135deg, #64748b, #94a3b8); color: #fff; }
+  .theme-midnight .rank-3 { background: linear-gradient(135deg, #6366f1, #818cf8); color: #fff; }
+  .theme-midnight .total-col { color: #818cf8; font-weight: 800; font-size: 16px; }
+  .theme-midnight .pct-col { color: #a5b4fc; font-weight: 700; }
+  .theme-midnight .rl-footer {
+    padding: 18px 50px; border-top: 1px solid rgba(99,102,241,.12);
+    font-size: 11px; color: rgba(165,180,252,.3); display: flex; justify-content: space-between;
+  }
+
+  /* Theme: Sakura */
+  .theme-sakura #ranklist-root {
+    background: linear-gradient(160deg, #fff0f5 0%, #fdf2f8 50%, #fce7f3 100%);
+    color: #4a0020;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .theme-sakura .rl-header {
+    background: linear-gradient(135deg, #831843 0%, #be185d 60%, #db2777 100%);
+    padding: 40px 50px 36px;
+    display: flex; align-items: center; gap: 30px;
+    position: relative; overflow: hidden;
+  }
+  .theme-sakura .rl-header::before {
+    content: '✿ ✾ ❀ ✿ ✾';
+    position: absolute; right: 30px; top: 50%; transform: translateY(-50%);
+    font-size: 22px; color: rgba(255,255,255,.15); letter-spacing: 10px;
+    pointer-events: none;
+  }
+  .theme-sakura .rl-logo { height: 68px; position: relative; z-index: 1; filter: brightness(0) invert(1); }
+  .theme-sakura .rl-titles { position: relative; z-index: 1; }
+  .theme-sakura .rl-exam-name {
+    font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; color: #fff; letter-spacing: .02em;
+  }
+  .theme-sakura .rl-batch-name { font-size: 15px; color: #fbcfe8; margin-top: 4px; }
+  .theme-sakura .rl-body { padding: 36px 50px 44px; background: linear-gradient(160deg, #fff0f5 0%, #fdf2f8 60%, #fce7f3 100%); }
+  .theme-sakura .rl-table-wrap { border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px #fbcfe8, 0 4px 24px rgba(190,24,93,.08); }
+  .theme-sakura table { width: 100%; border-collapse: collapse; }
+  .theme-sakura thead tr { background: linear-gradient(90deg, #831843, #be185d); }
+  .theme-sakura thead th {
+    padding: 14px 16px; font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700;
+    letter-spacing: .1em; text-transform: uppercase; color: #fce7f3; text-align: center;
+  }
+  .theme-sakura thead th:nth-child(2) { text-align: left; }
+  .theme-sakura tbody tr { background: #fff; border-top: 1px solid #fce7f3; }
+  .theme-sakura tbody tr:nth-child(even) { background: #fff0f5; }
+  .theme-sakura tbody tr:hover { background: #fce7f3; }
+  .theme-sakura tbody td { padding: 13px 16px; font-size: 14px; text-align: center; color: #9d174d; }
+  .theme-sakura tbody td:nth-child(2) { text-align: left; font-weight: 600; color: #4a0020; }
+  .theme-sakura .rank-badge {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 13px;
+    background: #fce7f3; color: #be185d;
+  }
+  .theme-sakura .rank-1 { background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #fff; }
+  .theme-sakura .rank-2 { background: linear-gradient(135deg, #94a3b8, #cbd5e1); color: #4a0020; }
+  .theme-sakura .rank-3 { background: linear-gradient(135deg, #db2777, #ec4899); color: #fff; }
+  .theme-sakura .total-col { color: #be185d; font-weight: 800; font-size: 16px; }
+  .theme-sakura .pct-col { color: #db2777; font-weight: 700; }
+  .theme-sakura .rl-footer {
+    padding: 16px 50px; border-top: 2px solid #fce7f3;
+    font-size: 11px; color: #f9a8d4; display: flex; justify-content: space-between;
+    background: #fff;
+  }
+
+  /* Theme: Plasma */
+  .theme-gold #ranklist-root {
+    background: linear-gradient(160deg, #060010 0%, #0c0018 50%, #060010 100%);
+    color: #f0e8ff; font-family: 'DM Sans', sans-serif;
+  }
+  .theme-gold .rl-header {
+    background: linear-gradient(135deg, #0a0018 0%, #1e0040 35%, #2d0060 60%, #1a0035 100%);
+    padding: 40px 50px 36px; display: flex; align-items: center; gap: 30px;
+    position: relative; overflow: hidden;
+  }
+  .theme-gold .rl-header::before {
+    content: '';
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 55% 90% at 85% 40%, rgba(200,0,255,.22) 0%, transparent 60%),
+      radial-gradient(ellipse 45% 70% at 20% 60%, rgba(120,0,255,.18) 0%, transparent 55%);
+    pointer-events: none;
+  }
+  .theme-gold .rl-header::after {
+    content: '';
+    position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent 5%, #7c00ff 25%, #c800ff 50%, #ff00cc 70%, transparent 95%);
+    filter: blur(.4px);
+  }
+  .theme-gold .rl-logo { height: 68px; position: relative; z-index: 1; filter: drop-shadow(0 0 10px rgba(180,0,255,.5)); }
+  .theme-gold .rl-titles { position: relative; z-index: 1; }
+  .theme-gold .rl-exam-name {
+    font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; letter-spacing: .04em;
+    background: linear-gradient(90deg, #c084fc 0%, #e040ff 30%, #ff00cc 60%, #c084fc 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 14px rgba(200,0,255,.4));
+  }
+  .theme-gold .rl-batch-name { font-size: 15px; color: rgba(192,132,252,.5); margin-top: 5px; letter-spacing: .03em; }
+  .theme-gold .rl-body { padding: 36px 50px 44px; background: linear-gradient(160deg, #060010 0%, #0c0018 60%, #060010 100%); }
+  .theme-gold .rl-table-wrap {
+    border-radius: 12px; overflow: hidden;
+    border: 1px solid rgba(180,0,255,.15);
+    box-shadow: 0 0 0 1px rgba(0,0,0,.8), 0 0 60px rgba(150,0,255,.07), 0 20px 60px rgba(0,0,0,.7);
+  }
+  .theme-gold table { width: 100%; border-collapse: collapse; }
+  .theme-gold thead tr {
+    background: rgba(120,0,255,.1);
+    border-bottom: 1px solid rgba(180,0,255,.18);
+  }
+  .theme-gold thead th {
+    padding: 15px 16px; font-family: 'Syne', sans-serif; font-size: 10.5px; font-weight: 700;
+    letter-spacing: .13em; text-transform: uppercase; color: rgba(192,132,252,.6); text-align: center;
+  }
+  .theme-gold thead th:nth-child(2) { text-align: left; }
+  .theme-gold tbody tr { border-top: 1px solid rgba(150,0,255,.06); transition: background .12s; }
+  .theme-gold tbody tr:nth-child(even) { background: rgba(150,0,255,.03); }
+  .theme-gold tbody tr:hover { background: rgba(180,0,255,.08); }
+  .theme-gold tbody td { padding: 14px 16px; font-size: 14px; text-align: center; color: rgba(200,180,240,.42); }
+  .theme-gold tbody td:nth-child(2) { text-align: left; font-weight: 600; color: #f0e8ff; }
+  .theme-gold .rank-badge {
+    width: 32px; height: 32px; border-radius: 6px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 13px;
+    background: rgba(150,0,255,.1); color: rgba(192,132,252,.7);
+    border: 1px solid rgba(180,0,255,.22);
+  }
+  .theme-gold .rank-1 {
+    background: linear-gradient(135deg, #c800ff, #9000e0, #ff00cc);
+    color: #fff; border: none;
+    box-shadow: 0 0 22px rgba(200,0,255,.6), 0 0 8px rgba(200,0,255,.3);
+  }
+  .theme-gold .rank-2 {
+    background: linear-gradient(135deg, #7c3aed, #a855f7);
+    color: #fff; border: none;
+    box-shadow: 0 0 14px rgba(124,58,237,.45);
+  }
+  .theme-gold .rank-3 {
+    background: linear-gradient(135deg, #4f46e5, #6366f1);
+    color: #fff; border: none;
+    box-shadow: 0 0 10px rgba(79,70,229,.35);
+  }
+  .theme-gold .total-col { color: #c084fc; font-weight: 800; font-size: 16px; filter: drop-shadow(0 0 6px rgba(180,0,255,.4)); }
+  .theme-gold .pct-col { color: rgba(192,132,252,.5); font-weight: 700; }
+  .theme-gold .rl-footer {
+    padding: 18px 50px;
+    border-top: 1px solid rgba(150,0,255,.1);
+    font-size: 11px; color: rgba(192,132,252,.25); display: flex; justify-content: space-between;
+  }
+
+  /* Logo upload */
+  .logo-upload-label {
+    display: flex; align-items: center; gap: 8px;
+    background: #1e2230; border: 1px dashed var(--border); border-radius: 8px;
+    color: var(--muted); font-size: 13px; padding: 10px 14px; cursor: pointer;
+    transition: border-color .2s, color .2s;
+  }
+  .logo-upload-label:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Column toggles */
+  .col-toggles { display: flex; flex-direction: column; gap: 6px; }
+  .col-toggle {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; color: var(--muted); cursor: pointer;
+  }
+  .col-toggle input { accent-color: var(--accent); cursor: pointer; }
+
+  /* Font picker */
+  .font-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; }
+  .font-btn {
+    padding: 8px 4px; border-radius: 8px; border: 1px solid var(--border);
+    background: #1e2230; color: var(--muted); font-size: 12px; cursor: pointer;
+    transition: all .2s;
+  }
+  .font-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(46,134,193,.1); }
+
+  /* Podium */
+  .rl-podium {
+    display: flex; align-items: flex-end; justify-content: center;
+    gap: 16px; padding: 36px 50px 28px;
+  }
+  .podium-card {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    flex: 1; max-width: 200px;
+  }
+  .podium-rank-icon {
+    width: 52px; height: 52px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 20px;
+  }
+  .podium-name {
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 13px;
+    text-align: center; line-height: 1.3;
+  }
+  .podium-score { font-size: 22px; font-weight: 800; font-family: 'Syne', sans-serif; }
+  .podium-bar {
+    width: 100%; border-radius: 8px 8px 0 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px; padding: 12px 0;
+  }
+  .podium-1st .podium-bar { height: 80px; }
+  .podium-2nd .podium-bar { height: 56px; }
+  .podium-3rd .podium-bar { height: 40px; }
+
+  /* Subject topper row */
+  .rl-toppers {
+    display: flex; gap: 0; border-top: 1px solid rgba(255,255,255,.06);
+  }
+  .topper-cell {
+    flex: 1; padding: 10px 12px; text-align: center; font-size: 12px;
+    border-right: 1px solid rgba(255,255,255,.06);
+  }
+  .topper-cell:last-child { border-right: none; }
+  .topper-label { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; opacity: .5; margin-bottom: 2px; }
+  .topper-name { font-weight: 700; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topper-score { font-size: 11px; opacity: .7; }
+
+  /* Highlight */
+  tr.rl-highlight td { outline: 2px solid var(--accent2) !important; background: rgba(240,165,0,.12) !important; }
+
+  /* Continuation header — inherits theme colors */
+  .theme-galaxy .rl-cont-header { background: linear-gradient(135deg,#1a1040,#2d1b69); border-bottom: 1px solid rgba(139,92,246,.3); }
+  .theme-galaxy .rl-cont-header .rl-exam-name { font-family:'Syne',sans-serif; font-weight:800; background:linear-gradient(90deg,#a78bfa,#60a5fa); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .theme-galaxy .rl-cont-header .rl-batch-name { color:#a5b4fc; }
+  .theme-aurora .rl-cont-header { background:linear-gradient(135deg,#021a1f,#05343d); border-bottom:2px solid rgba(52,211,153,.2); }
+  .theme-aurora .rl-cont-header .rl-exam-name { font-family:'Syne',sans-serif; font-weight:800; background:linear-gradient(90deg,#34d399,#38bdf8); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .theme-aurora .rl-cont-header .rl-batch-name { color:rgba(52,211,153,.55); }
+  .theme-arctic .rl-cont-header { background:linear-gradient(135deg,#0369a1,#0ea5e9); border-bottom:1px solid rgba(56,189,248,.3); }
+  .theme-arctic .rl-cont-header .rl-exam-name { font-family:'Syne',sans-serif; font-weight:800; color:#fff; }
+  .theme-arctic .rl-cont-header .rl-batch-name { color:#e0f2fe; }
+  .theme-titanium .rl-cont-header { background:linear-gradient(135deg,#1a1f2e,#252d40); border-bottom:3px solid #6366f1; }
+  .theme-titanium .rl-cont-header .rl-exam-name { font-family:'Syne',sans-serif; font-weight:800; color:#f9fafb; }
+  .theme-titanium .rl-cont-header .rl-batch-name { color:rgba(255,255,255,.4); }
+  .theme-ember .rl-cont-header { background:linear-gradient(135deg,#1a0208,#3d0612); border-bottom:2px solid rgba(212,160,23,.28); }
+  .theme-ember .rl-cont-header .rl-exam-name { font-family:'Syne',sans-serif; font-weight:800; background:linear-gradient(90deg,#f5e05a,#d4a017); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .theme-ember .rl-cont-header .rl-batch-name { color:rgba(212,160,23,.5); }
+  .theme-slate .rl-cont-header { background:linear-gradient(135deg,#08011a,#12013a); border-bottom:2px solid rgba(139,92,246,.2); }
+  .theme-slate .rl-cont-header .rl-exam-name { font-family:'Syne',sans-serif; font-weight:800; background:linear-gradient(90deg,#c4b5fd,#818cf8,#38bdf8); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .theme-slate .rl-cont-header .rl-batch-name { color:rgba(196,181,253,.4); }
+  .theme-carbon .rl-cont-header { background:linear-gradient(135deg,#010108,#050520); border-bottom:1px solid rgba(0,255,200,.15); }
+  .theme-carbon .rl-cont-header .rl-exam-name { font-family:'Syne',sans-serif; font-weight:800; background:linear-gradient(90deg,#00ffc8,#00e5ff); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .theme-carbon .rl-cont-header .rl-batch-name { color:rgba(0,255,200,.38); }
+  .theme-royal .rl-cont-header { background:linear-gradient(135deg,#1a0e38,#2d1870); border-bottom:2px solid rgba(212,175,55,.3); }
+  .theme-royal .rl-cont-header .rl-exam-name { font-family:'Syne',sans-serif; font-weight:800; background:linear-gradient(90deg,#f5e05a,#d4af37); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .theme-royal .rl-cont-header .rl-batch-name { color:rgba(212,175,55,.65); }
+  .theme-ocean .rl-cont-header { background:linear-gradient(135deg,#022d55,#0c4a8a); border-bottom:1px solid rgba(56,189,248,.2); }
+  .theme-ocean .rl-cont-header .rl-exam-name { font-family:'Syne',sans-serif; font-weight:800; background:linear-gradient(90deg,#7dd3fc,#38bdf8); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .theme-ocean .rl-cont-header .rl-batch-name { color:#7dd3fc; }
+  .theme-midnight .rl-cont-header { background:linear-gradient(135deg,#0d0d1f,#1a1a3e); border-bottom:1px solid rgba(99,102,241,.2); }
+  .theme-midnight .rl-cont-header .rl-exam-name { font-family:'Syne',sans-serif; font-weight:800; background:linear-gradient(90deg,#c7d2fe,#818cf8); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .theme-midnight .rl-cont-header .rl-batch-name { color:#a5b4fc; }
+  .theme-sakura .rl-cont-header { background:linear-gradient(135deg,#831843,#be185d); border-bottom:1px solid rgba(251,113,133,.2); }
+  .theme-sakura .rl-cont-header .rl-exam-name { font-family:'Syne',sans-serif; font-weight:800; color:#fff; }
+  .theme-sakura .rl-cont-header .rl-batch-name { color:#fbcfe8; }
+  .theme-gold .rl-cont-header { background:linear-gradient(135deg,#0a0018,#1e0040); border-bottom:2px solid rgba(180,0,255,.25); }
+  .theme-gold .rl-cont-header .rl-exam-name { font-family:'Syne',sans-serif; font-weight:800; background:linear-gradient(90deg,#c084fc,#e040ff,#ff00cc); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .theme-gold .rl-cont-header .rl-batch-name { color:rgba(192,132,252,.45); }
+
+  /* Ensure all numeric content uses tabular figures across all fonts */
+  #ranklist-root td, #ranklist-root th,
+  .pdf-page td, .pdf-page th {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+
+  /* Range slider inputs */
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 4px;
+    background: var(--border);
+    outline: none;
+    cursor: pointer;
+    margin: 6px 0;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 0 2px rgba(46,134,193,.3);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 16px; height: 16px;
+    border-radius: 50%; border: none;
+    background: var(--accent); cursor: pointer;
+  }
+
+  /* Color swatch pickers */
+  .color-row {
+    display: flex; align-items: center; gap: 8px; margin-top: 8px;
+  }
+  input[type="color"] {
+    -webkit-appearance: none;
+    width: 36px; height: 36px;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: none; padding: 2px; cursor: pointer;
+    flex-shrink: 0;
+  }
+  input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; border-radius: 6px; }
+  input[type="color"]::-webkit-color-swatch { border: none; border-radius: 5px; }
+
+  /* Slider value labels */
+  .slider-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px;
+  }
+  .slider-val {
+    font-size: 12px; font-weight: 600; color: var(--accent);
+    min-width: 28px; text-align: right; font-variant-numeric: tabular-nums;
+  }
+
+  /* select inputs */
+  select {
+    width: 100%; background: #1e2230; border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text); font-family: 'DM Sans', sans-serif;
+    font-size: 14px; padding: 10px 14px; outline: none; cursor: pointer;
+  }
+  select:focus { border-color: var(--accent); }
+
+
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 400px;
+    gap: 16px;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  .empty-icon { font-size: 52px; opacity: .2; color: var(--text); }
+  .empty-state h3 { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; color: var(--text); opacity: .4; }
+  .empty-state p { font-size: 14px; max-width: 340px; line-height: 1.6; }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+
+    <div class="sidebar-logo">
+      <img src="logo.png" alt="CRISPR Logo">
+      <span>Ranklist Generator</span>
+    </div>
+
+    <div>
+      <div class="section-title"><i class="fas fa-satellite-dish"></i> Data Source</div>
+      <label>API URL</label>
+      <input type="url" id="apiUrl" placeholder="Paste your API URL here…">
+    </div>
+
+    <div>
+      <div class="section-title"><i class="fas fa-pen"></i> Ranklist Info</div>
+      <label>Exam Name</label>
+      <input type="text" id="examName" placeholder="e.g. M 04 RANKLIST">
+      <label>Batch Name</label>
+      <input type="text" id="batchName" placeholder="e.g. JEE TO IISER Batch 2025-26">
+    </div>
+
+    <div>
+      <div class="section-title"><i class="fas fa-palette"></i> Theme</div>
+      <div class="theme-grid" id="themeGrid">
+        <button class="theme-btn active" data-theme="galaxy" title="Galaxy">
+          <div class="theme-swatch">
+            <div class="sw-header" style="background:linear-gradient(90deg,#1a1040,#2d1b69)"></div>
+            <div class="sw-row">
+              <div class="sw-cell" style="background:#0b0d1a"></div>
+              <div class="sw-cell" style="background:#8b5cf6;opacity:.6"></div>
+            </div>
+          </div>
+          <div class="theme-name">Galaxy</div>
+        </button>
+        <button class="theme-btn" data-theme="aurora" title="Aurora">
+          <div class="theme-swatch">
+            <div class="sw-header" style="background:linear-gradient(90deg,#021a1f,#05343d,#063d2e)"></div>
+            <div class="sw-row">
+              <div class="sw-cell" style="background:#020f12"></div>
+              <div class="sw-cell" style="background:#34d399;opacity:.8"></div>
+            </div>
+          </div>
+          <div class="theme-name">Aurora</div>
+        </button>
+        <button class="theme-btn" data-theme="arctic" title="Arctic">
+          <div class="theme-swatch">
+            <div class="sw-header" style="background:linear-gradient(90deg,#0369a1,#38bdf8)"></div>
+            <div class="sw-row">
+              <div class="sw-cell" style="background:#f0f6ff"></div>
+              <div class="sw-cell" style="background:#0ea5e9;opacity:.7"></div>
+            </div>
+          </div>
+          <div class="theme-name">Arctic</div>
+        </button>
+        <button class="theme-btn" data-theme="titanium" title="Titanium">
+          <div class="theme-swatch">
+            <div class="sw-header" style="background:linear-gradient(90deg,#1a1f2e,#252d40)"></div>
+            <div class="sw-row">
+              <div class="sw-cell" style="background:#f4f5f7"></div>
+              <div class="sw-cell" style="background:#6366f1;opacity:.9"></div>
+            </div>
+          </div>
+          <div class="theme-name">Titanium</div>
+        </button>
+        <button class="theme-btn" data-theme="ember" title="Crimson Dusk">
+          <div class="theme-swatch">
+            <div class="sw-header" style="background:linear-gradient(90deg,#1a0208,#3d0612,#5c0a1c)"></div>
+            <div class="sw-row">
+              <div class="sw-cell" style="background:#0e0406"></div>
+              <div class="sw-cell" style="background:#d4a017;opacity:.95"></div>
+            </div>
+          </div>
+          <div class="theme-name">Crimson</div>
+        </button>
+        <button class="theme-btn" data-theme="slate" title="Prism">
+          <div class="theme-swatch">
+            <div class="sw-header" style="background:linear-gradient(90deg,#08011a,#1a0250)"></div>
+            <div class="sw-row">
+              <div class="sw-cell" style="background:#050112"></div>
+              <div class="sw-cell" style="background:linear-gradient(90deg,#8b5cf6,#3b82f6,#10b981)"></div>
+            </div>
+          </div>
+          <div class="theme-name">Prism</div>
+        </button>
+        <button class="theme-btn" data-theme="carbon" title="Neon">
+          <div class="theme-swatch">
+            <div class="sw-header" style="background:linear-gradient(90deg,#010108,#050520)"></div>
+            <div class="sw-row">
+              <div class="sw-cell" style="background:#010108"></div>
+              <div class="sw-cell" style="background:#00ffc8;opacity:.9"></div>
+            </div>
+          </div>
+          <div class="theme-name">Neon</div>
+        </button>
+        <button class="theme-btn" data-theme="royal" title="Royal">
+          <div class="theme-swatch">
+            <div class="sw-header" style="background:linear-gradient(90deg,#1a0e38,#2d1870)"></div>
+            <div class="sw-row">
+              <div class="sw-cell" style="background:#0a0714"></div>
+              <div class="sw-cell" style="background:#d4af37;opacity:.9"></div>
+            </div>
+          </div>
+          <div class="theme-name">Royal</div>
+        </button>
+        <button class="theme-btn" data-theme="ocean" title="Ocean">
+          <div class="theme-swatch">
+            <div class="sw-header" style="background:linear-gradient(90deg,#022d55,#1565c0)"></div>
+            <div class="sw-row">
+              <div class="sw-cell" style="background:#020d1a"></div>
+              <div class="sw-cell" style="background:#38bdf8;opacity:.8"></div>
+            </div>
+          </div>
+          <div class="theme-name">Ocean</div>
+        </button>
+        <button class="theme-btn" data-theme="midnight" title="Midnight">
+          <div class="theme-swatch">
+            <div class="sw-header" style="background:linear-gradient(90deg,#0d0d1f,#1a1a3e)"></div>
+            <div class="sw-row">
+              <div class="sw-cell" style="background:#09090f"></div>
+              <div class="sw-cell" style="background:#818cf8;opacity:.8"></div>
+            </div>
+          </div>
+          <div class="theme-name">Midnight</div>
+        </button>
+        <button class="theme-btn" data-theme="sakura" title="Sakura">
+          <div class="theme-swatch">
+            <div class="sw-header" style="background:linear-gradient(90deg,#831843,#db2777)"></div>
+            <div class="sw-row">
+              <div class="sw-cell" style="background:#fff0f5"></div>
+              <div class="sw-cell" style="background:#ec4899;opacity:.7"></div>
+            </div>
+          </div>
+          <div class="theme-name">Sakura</div>
+        </button>
+        <button class="theme-btn" data-theme="gold" title="Plasma">
+          <div class="theme-swatch">
+            <div class="sw-header" style="background:linear-gradient(90deg,#0a0018,#2d0060,#1a0035)"></div>
+            <div class="sw-row">
+              <div class="sw-cell" style="background:#060010"></div>
+              <div class="sw-cell" style="background:linear-gradient(135deg,#c800ff,#ff00cc);opacity:.95"></div>
+            </div>
+          </div>
+          <div class="theme-name">Plasma</div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Logo Upload -->
+    <div>
+      <div class="section-title"><i class="fas fa-image"></i> Logo</div>
+      <label for="logoUpload" class="logo-upload-label" id="logoUploadLabel">
+        <i class="fas fa-cloud-arrow-up"></i> Upload Logo
+      </label>
+      <input type="file" id="logoUpload" accept="image/*" style="display:none" onchange="handleLogoUpload(event)">
+      <div id="logoPreviewWrap" style="display:none;margin-top:8px;align-items:center;gap:8px;">
+        <img id="logoPreviewImg" style="height:32px;object-fit:contain;border-radius:4px;">
+        <button onclick="clearLogo()" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:12px;"><i class="fas fa-xmark"></i> Remove</button>
+      </div>
+    </div>
+
+    <!-- Columns -->
+    <div>
+      <div class="section-title"><i class="fas fa-columns"></i> Visible Columns</div>
+      <div class="col-toggles">
+        <label class="col-toggle"><input type="checkbox" data-col="att" checked> Attempted</label>
+        <label class="col-toggle"><input type="checkbox" data-col="corr" checked> Correct</label>
+        <label class="col-toggle"><input type="checkbox" data-col="bio" checked> BIO</label>
+        <label class="col-toggle"><input type="checkbox" data-col="chm" checked> CHM</label>
+        <label class="col-toggle"><input type="checkbox" data-col="phy" checked> PHY</label>
+        <label class="col-toggle"><input type="checkbox" data-col="mth" checked> MTH</label>
+        <label class="col-toggle"><input type="checkbox" data-col="sr" checked> Strike Rate</label>
+      </div>
+    </div>
+
+    <!-- Filter -->
+    <div>
+      <div class="section-title"><i class="fas fa-filter"></i> Filter</div>
+      <label>Min Score Cutoff</label>
+      <input type="text" id="cutoffInput" placeholder="e.g. 100 (0 = show all)" value="0">
+      <label style="margin-top:10px;">Search Student</label>
+      <div style="position:relative;">
+        <input type="text" id="searchInput" placeholder="Type name to highlight…" oninput="highlightStudent(this.value)">
+        <i class="fas fa-magnifying-glass" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:13px;pointer-events:none;"></i>
+      </div>
+    </div>
+
+    <!-- Font Style -->
+    <div>
+      <div class="section-title"><i class="fas fa-font"></i> Font Style</div>
+      <div class="font-grid">
+        <button class="font-btn active" data-font="modern" onclick="setFont(this)" title="DM Sans — clean modern sans">Modern</button>
+        <button class="font-btn" data-font="inter" onclick="setFont(this)" title="Inter — screen-optimised">Inter</button>
+        <button class="font-btn" data-font="roboto" onclick="setFont(this)" title="Roboto — Google standard">Roboto</button>
+        <button class="font-btn" data-font="poppins" onclick="setFont(this)" title="Poppins — rounded sans">Poppins</button>
+        <button class="font-btn" data-font="lato" onclick="setFont(this)" title="Lato — humanist sans">Lato</button>
+        <button class="font-btn" data-font="oswald" onclick="setFont(this)" title="Oswald — condensed formal">Oswald</button>
+        <button class="font-btn" data-font="syne" onclick="setFont(this)" title="Syne — display sans">Syne</button>
+        <button class="font-btn" data-font="playfair" onclick="setFont(this)" title="Playfair Display — editorial serif">Playfair</button>
+        <button class="font-btn" data-font="sourceserif" onclick="setFont(this)" title="Source Serif 4 — formal serif">Src Serif</button>
+        <button class="font-btn" data-font="crimson" onclick="setFont(this)" title="Crimson Pro — classical serif">Crimson</button>
+        <button class="font-btn" data-font="garamond" onclick="setFont(this)" title="EB Garamond — traditional">Garamond</button>
+        <button class="font-btn" data-font="ibmplex" onclick="setFont(this)" title="IBM Plex Mono — technical mono">IBM Mono</button>
+      </div>
+    </div>
+
+    <!-- Appearance Tweaks -->
+    <div>
+      <div class="section-title"><i class="fas fa-sliders"></i> Appearance</div>
+
+      <label>Table Font Size</label>
+      <div class="slider-row">
+        <input type="range" id="tableFontSize" min="10" max="18" value="14" step="1" oninput="applyAppearance()">
+        <span class="slider-val" id="tableFontSizeVal">14px</span>
+      </div>
+
+      <label>Row Padding</label>
+      <div class="slider-row">
+        <input type="range" id="rowPadding" min="4" max="22" value="13" step="1" oninput="applyAppearance()">
+        <span class="slider-val" id="rowPaddingVal">13px</span>
+      </div>
+
+      <label>Header Font Size</label>
+      <div class="slider-row">
+        <input type="range" id="headerFontSize" min="18" max="40" value="28" step="1" oninput="applyAppearance()">
+        <span class="slider-val" id="headerFontSizeVal">28px</span>
+      </div>
+
+      <label>Rank Badge Style</label>
+      <select id="rankBadgeStyle" onchange="applyAppearance()">
+        <option value="circle">Circle</option>
+        <option value="square">Square (rounded)</option>
+        <option value="pill">Pill</option>
+        <option value="plain">Plain (no badge)</option>
+      </select>
+
+      <label>Total Column Highlight</label>
+      <select id="totalHighlight" onchange="applyAppearance()">
+        <option value="on">On — accented colour</option>
+        <option value="off">Off — normal text</option>
+        <option value="bold">Bold only</option>
+      </select>
+
+      <label>Table Header Style</label>
+      <select id="theadStyle" onchange="applyAppearance()">
+        <option value="uppercase">UPPERCASE</option>
+        <option value="capitalize">Capitalize</option>
+        <option value="normal">Normal Case</option>
+      </select>
+
+      <label style="margin-top:14px;">Footer Text (left)</label>
+      <input type="text" id="footerLeft" placeholder="e.g. CRISPR — JEE Batch" oninput="if(lastData) renderRanklist(lastData)">
+
+      <label>Accent Colour Override</label>
+      <div class="color-row">
+        <input type="color" id="accentColor" value="#000000" onchange="applyAccentOverride(this.value)">
+        <span style="font-size:12px;color:var(--muted);">Override theme accent (rank badges, totals)</span>
+      </div>
+      <div style="margin-top:6px;">
+        <button onclick="clearAccentOverride()" style="background:none;border:1px solid var(--border);border-radius:6px;color:var(--muted);font-size:12px;padding:5px 10px;cursor:pointer;">Reset to Theme Default</button>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:auto;">
+      <button class="btn btn-primary" id="fetchBtn" onclick="fetchData()">
+        <i class="fas fa-rotate-right"></i>
+        Fetch &amp; Generate
+      </button>
+      <button class="btn" id="shareBtn" onclick="shareConfig()" style="background:#252c3d;color:var(--text);border:1px solid var(--border);" disabled>
+        <i class="fas fa-link"></i>
+        Copy Share Link
+      </button>
+      <button class="btn btn-success" id="dlBtn" onclick="downloadPDF()" disabled>
+        <i class="fas fa-file-arrow-down"></i>
+        Download PDF
+      </button>
+    </div>
+
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <div id="statusBar" class="status-bar" style="display:none"></div>
+
+    <div id="debugPanel" style="display:none;background:#1e2230;border:1px solid #2a2f3d;border-radius:10px;padding:14px 18px;font-size:12px;color:#7b82a0;font-family:monospace;line-height:1.7;">
+      <div style="font-family:'Syne',sans-serif;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#4a5270;margin-bottom:8px;">Raw API Column Headers (open browser console for full detail)</div>
+      <div id="debugHeaders"></div>
+    </div>
+
+    <div id="previewArea">
+      <div class="empty-state">
+        <i class="fas fa-table-list empty-icon"></i>
+        <h3>No Ranklist Yet</h3>
+        <p>Enter the API URL, exam name, and batch name, then click <strong>Fetch &amp; Generate</strong>.</p>
+      </div>
+    </div>
+
+  </main>
+
+</div>
+
+<script>
+  // ── State ────────────────────────────────────────────────────────────────
+  let currentTheme = 'galaxy';
+  let currentFont  = 'modern';
+  let lastData     = null;
+  let customLogoDataUrl = null;
+  let lastStudents = [];
+
+  const FONT_MAP = {
+    modern:      "'DM Sans', sans-serif",
+    syne:        "'Syne', sans-serif",
+    inter:       "'Inter', sans-serif",
+    roboto:      "'Roboto', sans-serif",
+    poppins:     "'Poppins', sans-serif",
+    lato:        "'Lato', sans-serif",
+    oswald:      "'Oswald', sans-serif",
+    playfair:    "'Playfair Display', serif",
+    sourceserif: "'Source Serif 4', serif",
+    crimson:     "'Crimson Pro', serif",
+    garamond:    "'EB Garamond', serif",
+    ibmplex:     "'IBM Plex Mono', monospace",
+  };
+
+  const THEME_BG = {
+    galaxy:   'linear-gradient(145deg,#0b0d1a 0%,#1a1040 50%,#0d1a2e 100%)',
+    aurora:   'linear-gradient(160deg,#020f12 0%,#051a1f 50%,#020f12 100%)',
+    arctic:   'linear-gradient(160deg,#e0f2fe 0%,#f0f9ff 50%,#e8f4fd 100%)',
+    titanium: 'linear-gradient(160deg,#f4f5f7 0%,#fafbfc 50%,#eef0f3 100%)',
+    ember:    'linear-gradient(160deg,#0e0406 0%,#160508 50%,#0e0406 100%)',
+    slate:    'linear-gradient(160deg,#050112 0%,#090120 50%,#050112 100%)',
+    carbon:   'linear-gradient(160deg,#010108 0%,#02020f 50%,#010108 100%)',
+    royal:    'linear-gradient(160deg,#0a0714 0%,#120e22 50%,#0a0714 100%)',
+    ocean:    'linear-gradient(160deg,#020d1a 0%,#041525 50%,#020c18 100%)',
+    midnight: 'linear-gradient(160deg,#09090f 0%,#0f0f1a 50%,#09090f 100%)',
+    sakura:   'linear-gradient(160deg,#fff0f5 0%,#fdf2f8 50%,#fce7f3 100%)',
+    gold:     'linear-gradient(160deg,#060010 0%,#0c0018 50%,#060010 100%)',
+  };
+
+  // ── Theme picker ─────────────────────────────────────────────────────────
+  document.querySelectorAll('.theme-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentTheme = btn.dataset.theme;
+      if (lastData) renderRanklist(lastData);
+    });
+  });
+
+  // ── Logo ─────────────────────────────────────────────────────────────────
+  function handleLogoUpload(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      customLogoDataUrl = ev.target.result;
+      document.getElementById('logoPreviewImg').src = customLogoDataUrl;
+      document.getElementById('logoPreviewWrap').style.display = 'flex';
+      if (lastData) renderRanklist(lastData);
+    };
+    reader.readAsDataURL(file);
+  }
+  function clearLogo() {
+    customLogoDataUrl = null;
+    document.getElementById('logoUpload').value = '';
+    document.getElementById('logoPreviewWrap').style.display = 'none';
+    if (lastData) renderRanklist(lastData);
+  }
+
+  // ── Font ─────────────────────────────────────────────────────────────────
+  function setFont(btn) {
+    document.querySelectorAll('.font-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFont = btn.dataset.font;
+    if (lastData) renderRanklist(lastData);
+  }
+
+  // ── Column visibility ─────────────────────────────────────────────────────
+  function getVisibleCols() {
+    const vis = {};
+    document.querySelectorAll('.col-toggle input').forEach(cb => {
+      vis[cb.dataset.col] = cb.checked;
+    });
+    return vis;
+  }
+  document.querySelectorAll('.col-toggle input').forEach(cb => {
+    cb.addEventListener('change', () => { if (lastData) renderRanklist(lastData); });
+  });
+
+  // ── Search highlight ──────────────────────────────────────────────────────
+  function highlightStudent(q) {
+    document.querySelectorAll('#previewArea tbody tr').forEach(row => {
+      const name = row.cells[1] ? row.cells[1].textContent.toLowerCase() : '';
+      row.classList.toggle('rl-highlight', q.length > 1 && name.includes(q.toLowerCase()));
+    });
+  }
+
+  // ── Share link ────────────────────────────────────────────────────────────
+  function shareConfig() {
+    const params = new URLSearchParams({
+      url:   document.getElementById('apiUrl').value.trim(),
+      exam:  document.getElementById('examName').value.trim(),
+      batch: document.getElementById('batchName').value.trim(),
+      theme: currentTheme,
+    });
+    const link = location.origin + location.pathname + '?' + params.toString();
+    navigator.clipboard.writeText(link).then(() => setStatus('Share link copied to clipboard!', 'success'));
+  }
+
+  // Load config from URL params on startup
+  (function loadFromParams() {
+    const p = new URLSearchParams(location.search);
+    if (p.get('url'))   document.getElementById('apiUrl').value   = p.get('url');
+    if (p.get('exam'))  document.getElementById('examName').value  = p.get('exam');
+    if (p.get('batch')) document.getElementById('batchName').value = p.get('batch');
+    if (p.get('theme')) {
+      currentTheme = p.get('theme');
+      document.querySelectorAll('.theme-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.theme === currentTheme);
+      });
+    }
+  })();
+
+  // ── Status helper ─────────────────────────────────────────────────────────
+  function setStatus(msg, type = '') {
+    const bar = document.getElementById('statusBar');
+    bar.style.display = 'flex';
+    bar.className = 'status-bar ' + type;
+    if (type === 'loading') {
+      bar.innerHTML = `<div class="spinner"></div><span>${msg}</span>`;
+    } else {
+      const icon = type === 'success' ? '<i class="fas fa-circle-check"></i>'
+                 : type === 'error'   ? '<i class="fas fa-circle-exclamation"></i>'
+                 :                      '<i class="fas fa-info-circle"></i>';
+      bar.innerHTML = `${icon}<span>${msg}</span>`;
+    }
+  }
+
+  // ── Normalise key ─────────────────────────────────────────────────────────
+  function norm(s) { return String(s).toLowerCase().replace(/[^a-z0-9]/g, ''); }
+
+  // ── Extract from HTML table ───────────────────────────────────────────────
+  function extractFromHtml(html) {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, 'text/html');
+    const tables = doc.querySelectorAll('table');
+    if (!tables.length) throw new Error('No table found in the response page.');
+    let mainTable = null, maxRows = 0;
+    tables.forEach(t => { const r = t.querySelectorAll('tr').length; if (r > maxRows) { maxRows = r; mainTable = t; } });
+    const rows = mainTable.querySelectorAll('tr');
+    if (rows.length < 2) throw new Error('Table has no data rows.');
+    const rawHeaders = [];
+    rows[0].querySelectorAll('th, td').forEach(cell => rawHeaders.push(cell.textContent.trim()));
+    const students = [];
+    for (let i = 1; i < rows.length; i++) {
+      const cells = rows[i].querySelectorAll('td');
+      if (!cells.length) continue;
+      const obj = {};
+      rawHeaders.forEach((h, idx) => {
+        obj[h] = cells[idx] ? cells[idx].textContent.trim() : '';
+        obj[norm(h)] = obj[h];
+      });
+      students.push(obj);
+    }
+    return { students, rawHeaders };
+  }
+
+  // ── Fuzzy getter ──────────────────────────────────────────────────────────
+  function fuzzyGet(obj, needles) {
+    const objKeys = Object.keys(obj);
+    for (const needle of needles) {
+      const n = norm(needle);
+      const exact = objKeys.find(k => norm(k) === n);
+      if (exact !== undefined && obj[exact] !== '' && obj[exact] !== undefined) return obj[exact];
+    }
+    for (const needle of needles) {
+      const n = norm(needle);
+      const contains = objKeys.find(k => norm(k).includes(n));
+      if (contains !== undefined && obj[contains] !== '' && obj[contains] !== undefined) return obj[contains];
+    }
+    return null;
+  }
+
+  function isAbsent(s) {
+    for (const k of Object.keys(s)) { if (String(s[k]).trim().toLowerCase() === 'absent') return true; }
+    const sv = fuzzyGet(s, ['attendancestatus','attendance','examstatus','status','attendence']);
+    if (sv && String(sv).trim().toLowerCase().includes('absent')) return true;
+    return false;
+  }
+
+  function hasAttemptId(s) {
+    if (isAbsent(s)) return false;
+    const aid = fuzzyGet(s, ['attemptid','attempt_id','attempt']);
+    return aid !== null && String(aid).trim() !== '' && String(aid).trim() !== '0';
+  }
+
+  // ── Parse response ────────────────────────────────────────────────────────
+  async function parseResponse(res) {
+    const text = await res.text();
+    try { return { type: 'json', data: JSON.parse(text) }; }
+    catch (_) { return { type: 'html', data: text }; }
+  }
+
+  // ── Fetch ─────────────────────────────────────────────────────────────────
+  async function fetchData() {
+    const url = document.getElementById('apiUrl').value.trim();
+    if (!url) { setStatus('Please enter an API URL.', 'error'); return; }
+    document.getElementById('fetchBtn').disabled = true;
+    setStatus('Fetching exam results...', 'loading');
+    try {
+      let res;
+      try { res = await fetch(url, { mode: 'cors' }); }
+      catch (corsErr) {
+        const proxyUrl = 'https://api.allorigins.win/get?url=' + encodeURIComponent(url);
+        const proxyRes = await fetch(proxyUrl);
+        if (!proxyRes.ok) throw new Error('HTTP ' + proxyRes.status);
+        const proxyJson = await proxyRes.json();
+        const wrapped = proxyJson.contents;
+        try { lastData = { type: 'json', data: JSON.parse(wrapped) }; }
+        catch (_) { lastData = { type: 'html', data: wrapped }; }
+        finishLoad(); return;
+      }
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      lastData = await parseResponse(res);
+      finishLoad();
+    } catch (e) {
+      setStatus('Failed to fetch: ' + e.message, 'error');
+    } finally {
+      document.getElementById('fetchBtn').disabled = false;
+    }
+  }
+
+  function showDebugHeaders(headers) {
+    const panel = document.getElementById('debugPanel');
+    const el = document.getElementById('debugHeaders');
+    el.innerHTML = headers.map(h => `<span style="display:inline-block;background:#252c3d;border-radius:4px;padding:2px 8px;margin:2px 3px 2px 0;color:#a5b4fc;">${h}</span>`).join('');
+    panel.style.display = 'block';
+  }
+
+  function finishLoad() {
+    let arr = [];
+    if (lastData.type === 'json') {
+      const raw = lastData.data.students || lastData.data.data || lastData.data.results || lastData.data || [];
+      arr = Array.isArray(raw) ? raw : Object.values(raw);
+      if (arr.length) showDebugHeaders(Object.keys(arr[0]));
+    } else {
+      try {
+        const { students, rawHeaders } = extractFromHtml(lastData.data);
+        arr = students; lastData._rawHeaders = rawHeaders;
+        showDebugHeaders(rawHeaders);
+      } catch (e) { setStatus('Could not parse response: ' + e.message, 'error'); return; }
+    }
+    const count = arr.filter(s => hasAttemptId(s)).length;
+    renderRanklist(lastData);
+    setStatus('Loaded ' + count + ' students successfully.', 'success');
+    document.getElementById('dlBtn').disabled = false;
+    document.getElementById('shareBtn').disabled = false;
+  }
+
+  // ── Parse & Rank ──────────────────────────────────────────────────────────
+  // Tiebreaker rules (no two students ever share a rank):
+  //   1. Highest Total (desc)
+  //   2. Highest Strike Rate (desc)
+  //   3. Least Time Spent (asc)
+  //   4. Alphabetical name (fallback to keep order deterministic)
+
+  /** Convert any time string/number to seconds for comparison.
+   *  Handles: seconds (number), "HH:MM:SS", "MM:SS", "Xm Ys", ISO durations. */
+  function parseTimeToSeconds(raw) {
+    if (raw === null || raw === undefined || raw === '') return Infinity; // unknown → last
+    const s = String(raw).trim();
+    // Pure number → treat as seconds
+    if (/^\d+(\.\d+)?$/.test(s)) return parseFloat(s);
+    // HH:MM:SS or MM:SS
+    const colonParts = s.split(':');
+    if (colonParts.length === 3) {
+      return parseInt(colonParts[0]) * 3600 + parseInt(colonParts[1]) * 60 + parseFloat(colonParts[2]);
+    }
+    if (colonParts.length === 2) {
+      return parseInt(colonParts[0]) * 60 + parseFloat(colonParts[1]);
+    }
+    // "Xm Ys" or "Xmin Ysec"
+    const minSec = s.match(/(\d+)\s*m\w*\s*(\d+)?\s*s?\w*/i);
+    if (minSec) return parseInt(minSec[1]) * 60 + parseInt(minSec[2] || 0);
+    // ISO PT1H2M3S
+    const iso = s.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/i);
+    if (iso) return (parseInt(iso[1]||0)*3600) + (parseInt(iso[2]||0)*60) + parseInt(iso[3]||0);
+    return Infinity;
+  }
+
+  function parseStudents(payload) {
+    let arr = [];
+    if (payload.type === 'json') {
+      const raw = payload.data.students || payload.data.data || payload.data.results || payload.data || [];
+      arr = Array.isArray(raw) ? raw : Object.values(raw);
+    } else {
+      const { students } = extractFromHtml(payload.data);
+      arr = students;
+    }
+    const cutoff = parseFloat(document.getElementById('cutoffInput').value) || 0;
+    const students = arr
+      .filter(s => hasAttemptId(s))
+      .map(s => {
+        const name  = fuzzyGet(s, ['studentname','student_name','name']) ?? '-';
+        const bio   = parseFloat(fuzzyGet(s, ['biology','bio'])) || 0;
+        const chm   = parseFloat(fuzzyGet(s, ['chemistry','chem','chm'])) || 0;
+        const phy   = parseFloat(fuzzyGet(s, ['physics','phy'])) || 0;
+        const mth   = parseFloat(fuzzyGet(s, ['maths','math','mathematics'])) || 0;
+        const total = parseFloat(fuzzyGet(s, ['total'])) || (bio + chm + phy + mth);
+        const att   = parseInt(fuzzyGet(s, ['noofattempted','totalattempted','attempted','attemptcount','nofattempted'])) || 0;
+        const corr  = parseInt(fuzzyGet(s, ['noofcorrect','totalcorrect','correct','correctcount','nofcorrect'])) || 0;
+        const srNum = att > 0 ? (corr / att) * 100 : -1; // -1 so no-attempt goes last
+        const sr    = att > 0 ? srNum.toFixed(1) : '-';
+        // Time: try many possible field names
+        const timeRaw = fuzzyGet(s, [
+          'timetaken','time_taken','timespent','time_spent','duration',
+          'totaltime','total_time','examduration','timetakeninseconds',
+          'timetakeninminutes','completiontime','submission_time','timeinminutes',
+          'timeinseonds','timetakenseconds','timetaken(sec)','timetaken(min)',
+        ]);
+        const timeSec = parseTimeToSeconds(timeRaw);
+        return { name, bio, chm, phy, mth, total, att, corr, sr, srNum, timeSec };
+      })
+      .filter(s => !(s.att === 0 && s.total === 0 && s.bio === 0 && s.chm === 0 && s.phy === 0 && s.mth === 0))
+      .filter(s => s.total >= cutoff)
+      // ── Three-level deterministic sort — guarantees unique ordering ──────
+      .sort((a, b) => {
+        // 1. Total — higher is better
+        if (b.total !== a.total) return b.total - a.total;
+        // 2. Strike rate — higher is better
+        if (b.srNum !== a.srNum) return b.srNum - a.srNum;
+        // 3. Time spent — lower is better
+        if (a.timeSec !== b.timeSec) return a.timeSec - b.timeSec;
+        // 4. Alphabetical name — deterministic fallback
+        return a.name.localeCompare(b.name);
+      });
+
+    // ── Assign strictly unique ranks — no two students share a rank ───────
+    return students.map((s, i) => ({ ...s, rank: i + 1 }));
+  }
+
+  // ── Build table rows HTML ─────────────────────────────────────────────────
+  function buildRows(students, vis) {
+    return students.map(s => {
+      const rankClass = s.rank <= 3 ? `rank-${s.rank}` : '';
+      let cells = `<td><span class="rank-badge ${rankClass}">${s.rank}</span></td><td>${s.name}</td>`;
+      if (vis.att)  cells += `<td>${s.att}</td>`;
+      if (vis.corr) cells += `<td>${s.corr}</td>`;
+      if (vis.bio)  cells += `<td>${s.bio}</td>`;
+      if (vis.chm)  cells += `<td>${s.chm}</td>`;
+      if (vis.phy)  cells += `<td>${s.phy}</td>`;
+      if (vis.mth)  cells += `<td>${s.mth}</td>`;
+      cells += `<td class="total-col">${s.total}</td>`;
+      if (vis.sr)   cells += `<td class="pct-col">${s.sr !== '-' ? s.sr + '%' : '-'}</td>`;
+      return `<tr>${cells}</tr>`;
+    }).join('');
+  }
+
+  // Fixed column widths — identical on every PDF page
+  const COL_WIDTHS = { rank:58, name:220, att:88, corr:88, bio:72, chm:72, phy:72, mth:72, total:80, sr:100 };
+
+  function buildColgroup(vis) {
+    const w = COL_WIDTHS;
+    let cols = `<col style="width:${w.rank}px"><col style="width:${w.name}px">`;
+    if (vis.att)  cols += `<col style="width:${w.att}px">`;
+    if (vis.corr) cols += `<col style="width:${w.corr}px">`;
+    if (vis.bio)  cols += `<col style="width:${w.bio}px">`;
+    if (vis.chm)  cols += `<col style="width:${w.chm}px">`;
+    if (vis.phy)  cols += `<col style="width:${w.phy}px">`;
+    if (vis.mth)  cols += `<col style="width:${w.mth}px">`;
+    cols += `<col style="width:${w.total}px">`;
+    if (vis.sr)   cols += `<col style="width:${w.sr}px">`;
+    return `<colgroup>${cols}</colgroup>`;
+  }
+
+  function buildThead(vis) {
+    let ths = `<th>Rank</th><th style="text-align:left">Name</th>`;
+    if (vis.att)  ths += `<th>Attempted</th>`;
+    if (vis.corr) ths += `<th>Correct</th>`;
+    if (vis.bio)  ths += `<th>BIO</th>`;
+    if (vis.chm)  ths += `<th>CHM</th>`;
+    if (vis.phy)  ths += `<th>PHY</th>`;
+    if (vis.mth)  ths += `<th>MTH</th>`;
+    ths += `<th>Total</th>`;
+    if (vis.sr)   ths += `<th>Strike Rate</th>`;
+    return `${buildColgroup(vis)}<thead><tr>${ths}</tr></thead>`;
+  }
+
+  // ── Podium HTML ───────────────────────────────────────────────────────────
+  function buildPodium(students) {
+    if (students.length < 1) return '';
+    const medals = ['🥇','🥈','🥉'];
+    const order = [1, 0, 2]; // 2nd, 1st, 3rd layout
+    const cards = order.map(i => {
+      if (!students[i]) return '<div class="podium-card"></div>';
+      const s = students[i];
+      const heights = ['56px','80px','40px'];
+      return `
+        <div class="podium-card podium-${i===0?'1st':i===1?'2nd':'3rd'}">
+          <div class="podium-rank-icon">${medals[i]}</div>
+          <div class="podium-name">${s.name}</div>
+          <div class="podium-score">${s.total}</div>
+          <div class="podium-bar" style="height:${heights[i]};">${i===0?'🥇':i===1?'🥈':'🥉'}</div>
+        </div>`;
+    }).join('');
+    return `<div class="rl-podium">${cards}</div>`;
+  }
+
+  // ── Subject toppers bar ────────────────────────────────────────────────────
+  function buildToppers(students, vis) {
+    const subjects = [
+      { key: 'bio', label: 'BIO', col: vis.bio },
+      { key: 'chm', label: 'CHM', col: vis.chm },
+      { key: 'phy', label: 'PHY', col: vis.phy },
+      { key: 'mth', label: 'MTH', col: vis.mth },
+    ].filter(s => s.col);
+    if (!subjects.length) return '';
+    const cells = subjects.map(subj => {
+      const topper = students.reduce((best, s) => s[subj.key] > (best ? best[subj.key] : -1) ? s : best, null);
+      if (!topper) return '';
+      return `<div class="topper-cell">
+        <div class="topper-label">${subj.label} Topper</div>
+        <div class="topper-name">${topper.name}</div>
+        <div class="topper-score">${topper[subj.key]}</div>
+      </div>`;
+    }).join('');
+    return `<div class="rl-toppers">${cells}</div>`;
+  }
+
+  // ── Render preview ────────────────────────────────────────────────────────
+  function renderRanklist(payload) {
+    let students;
+    try { students = parseStudents(payload); }
+    catch (e) { setStatus('Parse error: ' + e.message, 'error'); return; }
+    if (!students.length) { setStatus('No students with valid attempt IDs found.', 'error'); return; }
+    lastStudents = students;
+
+    const examName  = document.getElementById('examName').value.trim()  || 'EXAM RANKLIST';
+    const batchName = document.getElementById('batchName').value.trim() || 'CRISPR Batch';
+    const logoSrc   = customLogoDataUrl || 'logo.png';
+    const vis       = getVisibleCols();
+    const today     = new Date().toLocaleDateString('en-IN', { day:'2-digit', month:'long', year:'numeric' });
+    const fontStyle = FONT_MAP[currentFont];
+    const ap        = getAppearance();
+    const footerL   = ap.footerLeft || `CRISPR &bull; ${batchName} &bull; Exam Ranklist &bull; ${students.length} students`;
+
+    const rows = buildRows(students, vis);
+    const appearanceStyle = buildAppearanceStyle(ap);
+
+    const html = `
+      <div class="theme-${currentTheme}" id="preview-wrapper">
+        <style>${appearanceStyle}</style>
+        <div id="ranklist-root" style="font-family:${fontStyle}">
+          <div class="rl-header">
+            <img class="rl-logo" src="${logoSrc}" alt="CRISPR">
+            <div class="rl-titles">
+              <div class="rl-exam-name">${examName}</div>
+              <div class="rl-batch-name">CRISPR ${batchName}</div>
+            </div>
+          </div>
+          <div class="rl-body">
+            <div class="rl-table-wrap">
+              <table>
+                ${buildThead(vis)}
+                <tbody>${rows}</tbody>
+              </table>
+            </div>
+          </div>
+          <div class="rl-footer">
+            <span>${footerL}</span>
+            <span>Generated on ${today}</span>
+          </div>
+        </div>
+      </div>`;
+
+    document.getElementById('previewArea').innerHTML = html;
+    const q = document.getElementById('searchInput').value;
+    if (q.length > 1) highlightStudent(q);
+  }
+
+  // ── Appearance helpers ────────────────────────────────────────────────────
+  let accentOverride = null;
+
+  function applyAccentOverride(hex) {
+    accentOverride = hex;
+    if (lastData) renderRanklist(lastData);
+  }
+  function clearAccentOverride() {
+    accentOverride = null;
+    document.getElementById('accentColor').value = '#000000';
+    if (lastData) renderRanklist(lastData);
+  }
+
+  function getAppearance() {
+    return {
+      tableFontSize: document.getElementById('tableFontSize').value,
+      rowPadding:    document.getElementById('rowPadding').value,
+      headerFontSize: document.getElementById('headerFontSize').value,
+      rankBadgeStyle: document.getElementById('rankBadgeStyle').value,
+      totalHighlight: document.getElementById('totalHighlight').value,
+      theadStyle:    document.getElementById('theadStyle').value,
+      footerLeft:    document.getElementById('footerLeft').value.trim(),
+    };
+  }
+
+  function applyAppearance() {
+    // Update slider labels
+    const tfs = document.getElementById('tableFontSize');
+    document.getElementById('tableFontSizeVal').textContent = tfs.value + 'px';
+    const rp = document.getElementById('rowPadding');
+    document.getElementById('rowPaddingVal').textContent = rp.value + 'px';
+    const hfs = document.getElementById('headerFontSize');
+    document.getElementById('headerFontSizeVal').textContent = hfs.value + 'px';
+    if (lastData) renderRanklist(lastData);
+  }
+
+  function buildAppearanceStyle(ap) {
+    const badgeRadius = ap.rankBadgeStyle === 'circle' ? '50%'
+                      : ap.rankBadgeStyle === 'square'  ? '6px'
+                      : ap.rankBadgeStyle === 'pill'    ? '999px'
+                      : '50%';
+    const badgeDisplay = ap.rankBadgeStyle === 'plain' ? 'none' : 'inline-flex';
+    const totalColor   = accentOverride ? accentOverride
+                       : ap.totalHighlight === 'off' ? 'inherit' : null;
+    const totalWeight  = ap.totalHighlight === 'off' ? 'normal'
+                       : ap.totalHighlight === 'bold' ? '800' : '800';
+    const theadTransform = ap.theadStyle === 'uppercase' ? 'uppercase'
+                         : ap.theadStyle === 'capitalize' ? 'capitalize' : 'none';
+
+    let css = `
+      #ranklist-root tbody td { font-size: ${ap.tableFontSize}px !important; padding-top: ${ap.rowPadding}px !important; padding-bottom: ${ap.rowPadding}px !important; }
+      #ranklist-root .rl-exam-name { font-size: ${ap.headerFontSize}px !important; }
+      #ranklist-root .rank-badge { border-radius: ${badgeRadius} !important; display: ${badgeDisplay} !important; }
+      #ranklist-root thead th { text-transform: ${theadTransform} !important; }
+      #ranklist-root .total-col { font-weight: ${totalWeight} !important; }
+    `;
+    if (totalColor) css += `#ranklist-root .total-col { color: ${totalColor} !important; }`;
+    if (accentOverride) {
+      css += `#ranklist-root .rank-badge { border-color: ${accentOverride}44 !important; }`;
+      css += `#ranklist-root .rank-1 { background: ${accentOverride} !important; }`;
+    }
+    return css;
+  }
+
+  // ── Download PDF — dynamic height-based pagination ───────────────────────
+  // Measures actual rendered row heights in a hidden iframe so rows never split
+  // across pages. Page 2+ have NO header — just the table continuing + footer.
+  function downloadPDF() {
+    if (!lastData) { alert('No ranklist loaded. Please fetch first.'); return; }
+    if (!lastStudents.length) { alert('No students to export.'); return; }
+
+    const examName  = document.getElementById('examName').value.trim()  || 'EXAM RANKLIST';
+    const batchName = document.getElementById('batchName').value.trim() || 'CRISPR Batch';
+    const logoSrc   = customLogoDataUrl || 'logo.png';
+    const vis       = getVisibleCols();
+    const today     = new Date().toLocaleDateString('en-IN', { day:'2-digit', month:'long', year:'numeric' });
+    const fontStyle = FONT_MAP[currentFont];
+    const themeBg   = THEME_BG[currentTheme] || '#0d0f14';
+    const pageSize  = 'landscape';
+    const ap        = getAppearance();
+    const footerL   = ap.footerLeft || `CRISPR &bull; ${batchName}`;
+    const appearanceStyle = buildAppearanceStyle(ap);
+
+    // A4 landscape px at 96dpi: 1122 × 794. We use 100vh in print so measure conservatively.
+    // Fixed chrome heights (px):
+    const PAGE_H       = 794;   // A4 landscape height at 96dpi
+    const HEADER_H     = 164;   // rl-header block (80px logo + padding)
+    const FOOTER_H     = 44;    // rl-footer block
+    const BODY_PAD     = 60;    // padding top+bottom inside rl-body
+    const THEAD_H      = 46;    // thead row height
+    const SAFETY       = 10;    // extra safety margin
+
+    const avail_p1   = PAGE_H - HEADER_H - FOOTER_H - BODY_PAD - THEAD_H - SAFETY;
+    const avail_cont = PAGE_H - FOOTER_H - BODY_PAD - THEAD_H - SAFETY;
+
+    const thead = buildThead(vis);
+    const allRows = lastStudents;
+
+    // ── Measure each row height in a hidden offscreen iframe ──────────────
+    function measureRows(students, vis, fontStyle) {
+      return new Promise(resolve => {
+        const iframe = document.createElement('iframe');
+        iframe.style.cssText = 'position:fixed;left:-9999px;top:0;width:1122px;height:794px;visibility:hidden;border:none;';
+        document.body.appendChild(iframe);
+
+        const styleBlocks = Array.from(document.querySelectorAll('style')).map(s => s.innerHTML).join('\n');
+        const linkBlocks  = Array.from(document.querySelectorAll('link[rel="stylesheet"]')).map(l => `<link rel="stylesheet" href="${l.href}">`).join('\n');
+
+        const doc = iframe.contentDocument;
+        doc.open();
+        doc.write(`<!DOCTYPE html><html><head>
+          <meta charset="UTF-8">
+          ${linkBlocks}
+          <style>${styleBlocks}</style>
+        </head><body class="theme-${currentTheme}" style="margin:0;padding:0;">
+          <div class="theme-${currentTheme}"><div id="ranklist-root" style="font-family:${fontStyle};">
+            <div class="rl-body" style="padding:30px 40px;">
+              <div class="rl-table-wrap"><table id="measure-table" style="width:100%;border-collapse:collapse;">
+                ${buildThead(vis)}
+                <tbody id="measure-body">${buildRows(students, vis)}</tbody>
+              </table></div>
+            </div>
+          </div></div>
+        </body></html>`);
+        doc.close();
+
+        iframe.onload = () => {
+          const tbody = doc.getElementById('measure-body');
+          const heights = Array.from(tbody.rows).map(r => r.getBoundingClientRect().height);
+          document.body.removeChild(iframe);
+          resolve(heights);
+        };
+        // Fallback if onload already fired
+        setTimeout(() => {
+          if (!iframe.parentNode) return;
+          try {
+            const tbody = iframe.contentDocument.getElementById('measure-body');
+            const heights = tbody ? Array.from(tbody.rows).map(r => r.getBoundingClientRect().height) : allRows.map(() => 44);
+            document.body.removeChild(iframe);
+            resolve(heights);
+          } catch(e) { resolve(allRows.map(() => 44)); }
+        }, 1200);
+      });
+    }
+
+    // ── Bin rows into pages based on measured heights ─────────────────────
+    function binRowsToPages(rowHeights, avail_p1, avail_cont) {
+      const pages = [];
+      let pageRows = [];
+      let used = 0;
+      let avail = avail_p1;
+
+      for (let i = 0; i < rowHeights.length; i++) {
+        const h = rowHeights[i];
+        if (used + h > avail && pageRows.length > 0) {
+          pages.push(pageRows);
+          pageRows = [];
+          used = 0;
+          avail = avail_cont;
+        }
+        pageRows.push(i);
+        used += h;
+      }
+      if (pageRows.length) pages.push(pageRows);
+      return pages;
+    }
+
+    // ── Build final HTML once we have page bins ────────────────────────────
+    function buildAndPrint(pageBins) {
+      const totalPages = pageBins.length;
+
+      const pagesHtml = pageBins.map((bin, idx) => {
+        const chunk = bin.map(i => allRows[i]);
+        const rows  = buildRows(chunk, vis);
+
+        if (idx === 0) {
+          // Page 1 — full header + table
+          return `
+            <div class="pdf-page theme-${currentTheme}">
+              <div id="ranklist-root" style="font-family:${fontStyle};min-height:100%;display:flex;flex-direction:column;">
+                <div class="rl-header">
+                  <img class="rl-logo" src="${logoSrc}" alt="CRISPR" style="height:88px;object-fit:contain;position:relative;z-index:1;" onerror="this.style.display='none'">
+                  <div class="rl-titles">
+                    <div class="rl-exam-name">${examName}</div>
+                    <div class="rl-batch-name">CRISPR ${batchName}</div>
+                  </div>
+                </div>
+                <div class="rl-body" style="flex:1;padding:28px 40px 32px;">
+                  <div class="rl-table-wrap">
+                    <table>${thead}<tbody>${rows}</tbody></table>
+                  </div>
+                </div>
+                <div class="rl-footer">
+                  <span>${footerL} &bull; Page 1 of ${totalPages}</span>
+                  <span>Generated on ${today}</span>
+                </div>
+              </div>
+            </div>`;
+        } else {
+          // Continuation pages — NO header, just table + footer
+          // Uses class "ranklist-root-cont" so theme selectors via #ranklist-root still apply via global override below
+          return `
+            <div class="pdf-page theme-${currentTheme}">
+              <div id="ranklist-root" class="ranklist-root-cont" style="font-family:${fontStyle};min-height:100%;display:flex;flex-direction:column;">
+                <div class="rl-body" style="flex:1;padding:28px 40px 24px;">
+                  <div class="rl-table-wrap" style="width:100%;">
+                    <table>${thead}<tbody>${rows}</tbody></table>
+                  </div>
+                </div>
+                <div class="rl-footer">
+                  <span>${footerL} &bull; Page ${idx+1} of ${totalPages}</span>
+                  <span>Generated on ${today}</span>
+                </div>
+              </div>
+            </div>`;
+        }
+      }).join('\n');
+
+      const styleBlocks = Array.from(document.querySelectorAll('style')).map(s => `<style>${s.innerHTML}</style>`).join('\n');
+      const linkBlocks  = Array.from(document.querySelectorAll('link[rel="stylesheet"]')).map(l => `<link rel="stylesheet" href="${l.href}">`).join('\n');
+
+      const printCSS = `<style>
+        @page { size: ${pageSize}; margin: 0; }
+        * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; box-sizing: border-box; }
+        html, body { margin: 0; padding: 0; background: ${themeBg}; }
+
+        .pdf-page {
+          width: 100%;
+          height: 100vh;
+          page-break-after: always;
+          page-break-inside: avoid;
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+        }
+        .pdf-page:last-child { page-break-after: auto; }
+
+        .pdf-page #ranklist-root,
+        .pdf-page > div { width: 100%; height: 100%; }
+
+        .rl-table-wrap { border-radius: 0 !important; overflow: visible !important; }
+        table { width: 100%; border-collapse: collapse; table-layout: fixed !important; }
+        col { box-sizing: border-box; }
+        td, th { overflow: hidden; word-break: break-word; }
+        #ranklist-root, .rl-table-wrap, .rl-header { border-radius: 0 !important; }
+        tr { page-break-inside: avoid; break-inside: avoid; }
+        .pdf-page { background: ${themeBg} !important; }
+
+        /* Appearance/theme overrides — applied globally so ALL pages are styled */
+        ${appearanceStyle}
+      </style>`;
+
+      const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>${examName}</title>
+  ${linkBlocks}
+  ${styleBlocks}
+  ${printCSS}
+</head>
+<body>
+  ${pagesHtml}
+  <script>
+    window.onload = function() { setTimeout(function() { window.print(); }, 900); };
+  <\/script>
+</body>
+</html>`;
+
+      const win = window.open('', '_blank');
+      if (!win) { alert('Pop-up blocked! Please allow pop-ups for this page and try again.'); return; }
+      win.document.open();
+      win.document.write(html);
+      win.document.close();
+    }
+
+    // ── Kick off: measure then bin then print ─────────────────────────────
+    measureRows(allRows, vis, fontStyle).then(rowHeights => {
+      const pageBins = binRowsToPages(rowHeights, avail_p1, avail_cont);
+      buildAndPrint(pageBins);
+    });
+  }
+</script>
+</body>
+</html>
